@@ -2,7 +2,7 @@
 
 	
     <!-- Favicon icon -->
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset ('VORA') }}/images/favicon.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset ('VORA') }}/images/Logona.png">
     
 	 
                     <link href="{{ asset ('VORA') }}/vendor/chartist/css/chartist.min.css" rel="stylesheet" type="text/css"/>

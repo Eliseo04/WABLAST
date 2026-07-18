@@ -11,7 +11,7 @@
 
         {{-- Logo ketika sidebar diperlebar --}}
         <div class="brand-title">
-            <img src="{{ asset('VORA')}}/images/logo-text.png" alt="WABLAST" class="logo-text">
+            <img src="{{ asset('VORA')}}/images/Logona-text1.png" alt="WABLAST" class="logo-text">
         </div>
 
     </a>
