@@ -72,6 +72,7 @@
 :root {
   --primary: #2953E8;
   --secondary: #5C3799;
+  --secondgreen: #25d366;
   --primary-hover: #163dc8;
   --primary-dark: #0c216c;
   --rgba-primary-1: rgba(41, 83, 232, 0.1);
@@ -12751,7 +12752,7 @@ Fixing Order => Base + Typography >> General Layout + Grid >> Page Layout + Comp
     padding-right: 0;
     justify-content: center; }
   [data-sidebar-style="full"][data-layout="vertical"] .menu-toggle .nav-header .nav-control .hamburger .line {
-    background-color: var(--primary) !important; }
+    background-color: var(--secondgreen) !important; }
 
 [data-sidebar-style="full"][data-layout="vertical"] .menu-toggle .copyright,
 [data-sidebar-style="full"][data-layout="vertical"] .menu-toggle .add-menu-sidebar {
