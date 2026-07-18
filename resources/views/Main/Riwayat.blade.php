@@ -20,9 +20,11 @@
 $history = [
     [
         'date' => '17 Jul 2026 09:30',
-        'recipient' => 'Semua Anggota',
+        'broadcast_name' => 'Semua Anggota',
+        'message' => 'Informasi event minggu ini',
         'success' => 128,
         'failed' => 4,
+        'pending' => 5,
         'detail' => [
             ['number' => '0812 3456 7890', 'status' => 'Berhasil'],
             ['number' => '0813 1112 1314', 'status' => 'Berhasil'],
@@ -31,9 +33,11 @@ $history = [
     ],
     [
         'date' => '16 Jul 2026 18:15',
-        'recipient' => 'Tim Marketing',
+        'broadcast_name' => 'Tim Marketing',
+        'message' => 'Update target penjualan',
         'success' => 92,
         'failed' => 2,
+        'pending' => 3,
         'detail' => [
             ['number' => '0819 7777 8888', 'status' => 'Berhasil'],
             ['number' => '0822 4444 5555', 'status' => 'Gagal'],
@@ -41,15 +45,18 @@ $history = [
     ],
     [
         'date' => '15 Jul 2026 07:45',
-        'recipient' => 'Customer VIP',
+        'broadcast_name' => 'Customer VIP',
+        'message' => 'Promo khusus pelanggan VIP',
         'success' => 67,
         'failed' => 1,
+        'pending' => 2,
         'detail' => [
             ['number' => '0896 1234 5678', 'status' => 'Berhasil'],
             ['number' => '0899 1111 2222', 'status' => 'Berhasil'],
         ],
     ],
 ];
+$totalPending = array_sum(array_column($history, 'pending'));
 @endphp
 
 <style>
@@ -162,22 +169,28 @@ $history = [
     </div>
 
     <div class="row g-4 mb-4">
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <div class="riwayat-stat">
                 <div class="label">Total Broadcast</div>
-                <div class="value">3</div>
+                <div class="value">{{ count($history) }}</div>
             </div>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <div class="riwayat-stat">
                 <div class="label">Berhasil</div>
                 <div class="value">287</div>
             </div>
         </div>
-        <div class="col-12 col-md-4">
+        <div class="col-12 col-md-3">
             <div class="riwayat-stat">
                 <div class="label">Gagal</div>
                 <div class="value">7</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-3">
+            <div class="riwayat-stat">
+                <div class="label">Pending</div>
+                <div class="value">{{ $totalPending }}</div>
             </div>
         </div>
     </div>
@@ -194,9 +207,11 @@ $history = [
                     <thead>
                         <tr>
                             <th>Tanggal</th>
-                            <th>Penerima</th>
+                            <th>Nama Broadcast</th>
+                            <th>Pesannya</th>
                             <th>Berhasil</th>
                             <th>Gagal</th>
+                            <th>Pending</th>
                             <th>Detail</th>
                         </tr>
                     </thead>
@@ -204,9 +219,11 @@ $history = [
                         @foreach($history as $index => $item)
                         <tr>
                             <td>{{ $item['date'] }}</td>
-                            <td>{{ $item['recipient'] }}</td>
+                            <td>{{ $item['broadcast_name'] }}</td>
+                            <td>{{ $item['message'] }}</td>
                             <td><span class="badge-status bg-success-subtle text-success">{{ $item['success'] }}</span></td>
                             <td><span class="badge-status bg-danger-subtle text-danger">{{ $item['failed'] }}</span></td>
+                            <td><span class="badge-status bg-warning-subtle text-warning">{{ $item['pending'] }}</span></td>
                             <td>
                                 <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#detail-{{ $index }}" aria-expanded="false" aria-controls="detail-{{ $index }}">
                                     Lihat Detail
@@ -214,7 +231,7 @@ $history = [
                             </td>
                         </tr>
                         <tr class="collapse" id="detail-{{ $index }}">
-                            <td colspan="5">
+                            <td colspan="7">
                                 <div class="detail-panel">
                                     <div class="fw-semibold mb-3">Daftar Nomor & Status</div>
                                     <div class="row g-2">
