@@ -88,4 +88,21 @@
     .dlabnav .metismenu li a .nav-text {
         transition: color 0.25s ease-in-out;
     }
+
+    /* Override tambahan agar mm-active <li> dan sidebar hover jadi hijau */
+    .dlabnav .metismenu > li.mm-active > a,
+    .dlabnav .metismenu ul li.mm-active > a,
+    .dlabnav .metismenu > li:hover > a,
+    .dlabnav .metismenu ul a:hover,
+    .dlabnav .metismenu ul a:focus {
+        color: #128c3e !important;
+        background-color: rgba(37, 211, 102, 0.12) !important;
+    }
+
+    .dlabnav .metismenu > li.mm-active > a i,
+    .dlabnav .metismenu ul li.mm-active > a i,
+    .dlabnav .metismenu ul a:hover i,
+    .dlabnav .metismenu ul a.mm-active i {
+        color: #25d366 !important;
+    }
 </style>
