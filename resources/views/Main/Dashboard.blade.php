@@ -1,7 +1,7 @@
 @extends('layout.Index')
 @section('content')
 <!-- PAGE TITLE HERE -->
-	<title>WAZAP | Dashboard </title>
+	<title>WABLAST | Dashboard </title>
 
     <meta charset="utf-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
