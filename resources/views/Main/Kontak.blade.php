@@ -94,7 +94,6 @@
                             </th>
                             <th>Info Kontak</th>
                             <th>Nomor WhatsApp</th>
-                            <th>Label/Tag</th>
                             <th class="text-end pe-4">Aksi</th>
                         </tr>
                     </thead>
@@ -135,15 +134,7 @@
                         </div>
                         <div class="form-text small">Gunakan format 08xxx atau +628xxx</div>
                     </div>
-                    <div class="mb-1">
-                        <label for="labelKontak" class="form-label fw-semibold small">Label (Opsional)</label>
-                        <select class="form-select" id="labelKontak">
-                            <option value="Umum">Umum</option>
-                            <option value="VIP">VIP</option>
-                            <option value="Pelanggan Baru">Pelanggan Baru</option>
-                            <option value="Keluarga">Keluarga</option>
-                        </select>
-                    </div>
+
                 </div>
                 <div class="modal-footer border-top-0 px-4 pb-4 pt-0">
                     <button type="button" class="btn btn-light rounded-pill px-4 fw-medium" data-bs-dismiss="modal">Batal</button>
@@ -182,18 +173,18 @@
 <script>
     // DATA DUMMY LEBIH BANYAK & BERVARIASI
     const initialContacts = [
-        { id: 1, name: 'Budi Santoso', wa: '+62 812 3456 7890', label: 'Pelanggan Baru' },
-        { id: 2, name: 'Dewi Lestari', wa: '+62 813 9876 5432', label: 'VIP' },
-        { id: 3, name: 'Arif Rahman', wa: '0814 1122 3344', label: 'Umum' },
-        { id: 4, name: 'Siti Aisyah', wa: '+62 815 2233 4455', label: 'VIP' },
-        { id: 5, name: 'Tono Pratama', wa: '0816 6677 8899', label: 'Umum' },
-        { id: 6, name: 'Rina Wulandari', wa: '+62 817 9999 0000', label: 'Keluarga' },
-        { id: 7, name: 'Ahmad Fauzi', wa: '0818 1234 5678', label: 'Umum' },
-        { id: 8, name: 'Cynthia Monica', wa: '+62 819 8765 4321', label: 'Pelanggan Baru' },
-        { id: 9, name: 'Deni Irawan', wa: '0821 1111 2222', label: 'Umum' },
-        { id: 10, name: 'Eka Saputra', wa: '+62 822 3333 4444', label: 'VIP' },
-        { id: 11, name: 'Fina Melati', wa: '0823 5555 6666', label: 'Pelanggan Baru' },
-        { id: 12, name: 'Gilang Ramadhan', wa: '+62 852 7777 8888', label: 'Umum' },
+        { id: 1, name: 'Budi Santoso', wa: '+62 812 3456 7890' },
+        { id: 2, name: 'Dewi Lestari', wa: '+62 813 9876 5432' },
+        { id: 3, name: 'Arif Rahman', wa: '0814 1122 3344' },
+        { id: 4, name: 'Siti Aisyah', wa: '+62 815 2233 4455' },
+        { id: 5, name: 'Tono Pratama', wa: '0816 6677 8899' },
+        { id: 6, name: 'Rina Wulandari', wa: '+62 817 9999 0000' },
+        { id: 7, name: 'Ahmad Fauzi', wa: '0818 1234 5678' },
+        { id: 8, name: 'Cynthia Monica', wa: '+62 819 8765 4321' },
+        { id: 9, name: 'Deni Irawan', wa: '0821 1111 2222' },
+        { id: 10, name: 'Eka Saputra', wa: '+62 822 3333 4444' },
+        { id: 11, name: 'Fina Melati', wa: '0823 5555 6666' },
+        { id: 12, name: 'Gilang Ramadhan', wa: '+62 852 7777 8888' },
     ];
 
     let contacts = [...initialContacts];
@@ -263,8 +254,7 @@
         const keyword = searchInput.value.toLowerCase();
         const filtered = contacts.filter(item => 
             item.name.toLowerCase().includes(keyword) || 
-            item.wa.toLowerCase().includes(keyword) ||
-            item.label.toLowerCase().includes(keyword)
+            item.wa.toLowerCase().includes(keyword)
         );
 
         totalKontak.textContent = filtered.length;
@@ -272,7 +262,7 @@
         if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="5">
+                    <td colspan="4">
                         <div class="empty-state animate-row">
                             <i class="bi bi-search"></i>
                             <h6 class="fw-bold text-dark">Kontak tidak ditemukan</h6>
@@ -286,13 +276,6 @@
         tbody.innerHTML = filtered.map((item, index) => {
             // Membuat Inisial Nama (Misal: "Budi Santoso" -> "BS")
             const initials = item.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
-            
-            // Penentuan Warna Badge Label
-            let badgeBg = 'bg-secondary';
-            if(item.label === 'VIP') badgeBg = 'bg-warning text-dark';
-            else if(item.label === 'Pelanggan Baru') badgeBg = 'bg-primary';
-            else if(item.label === 'Keluarga') badgeBg = 'bg-info text-dark';
-
             return `
             <tr class="animate-row border-bottom" style="animation-delay: ${index * 0.03}s;">
                 <td class="text-center">
@@ -309,11 +292,6 @@
                 <td>
                     <span class="text-muted" style="font-family: monospace; letter-spacing: 0.5px;">
                         <i class="bi bi-whatsapp me-1 text-success opacity-75"></i>${item.wa}
-                    </span>
-                </td>
-                <td>
-                    <span class="badge ${badgeBg} bg-opacity-10 border border-opacity-25 rounded-pill px-3 py-1" style="color: inherit;">
-                        ${item.label}
                     </span>
                 </td>
                 <td class="text-end pe-4">
@@ -358,19 +336,10 @@
         document.getElementById('kontakId').value = item.id;
         document.getElementById('namaKontak').value = item.name;
         document.getElementById('waKontak').value = item.wa;
-        
-        // Set dropdown label
-        const labelSelect = document.getElementById('labelKontak');
-        for(let i=0; i < labelSelect.options.length; i++) {
-            if(labelSelect.options[i].value === item.label) {
-                labelSelect.selectedIndex = i;
-                break;
-            }
-        }
 
         document.getElementById('modalKontakLabel').textContent = 'Edit Data Kontak';
         document.getElementById('btnSimpan').innerHTML = '<i class="bi bi-pencil-square me-2"></i>Update Data';
-        modalKontak.show();
+        showBootstrapModal(modalKontak, 'modalKontak');
     }
 
     // Konfirmasi Hapus
@@ -385,17 +354,16 @@
         const id = Number(document.getElementById('kontakId').value);
         const name = document.getElementById('namaKontak').value.trim();
         const wa = document.getElementById('waKontak').value.trim();
-        const label = document.getElementById('labelKontak').value;
 
         if (!name || !wa) return;
 
         if (id) {
             // Mode Edit
-            contacts = contacts.map(item => item.id === id ? { ...item, name, wa, label } : item);
+            contacts = contacts.map(item => item.id === id ? { ...item, name, wa } : item);
             showToast(`Kontak <b>${name}</b> berhasil diperbarui!`, 'success');
         } else {
             // Mode Tambah
-            contacts.unshift({ id: Date.now(), name, wa, label }); // Unshift agar masuk di urutan teratas tabel
+            contacts.unshift({ id: Date.now(), name, wa }); // Unshift agar masuk di urutan teratas tabel
             showToast(`Kontak <b>${name}</b> berhasil ditambahkan!`, 'success');
         }
 
