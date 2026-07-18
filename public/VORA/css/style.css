@@ -152,11 +152,11 @@
   filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#36b9d8', endColorstr='#4bffa2',GradientType=1 ); }
 
 .gradient-7 {
-  background: #4400eb;
-  background: -moz-linear-gradient(left, #4400eb 0%, #44e7f5 100%);
-  background: -webkit-linear-gradient(left, #4400eb 0%, #44e7f5 100%);
-  background: linear-gradient(to right, #4400eb 0%, #44e7f5 100%) !important;
-  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#4400eb', endColorstr='#44e7f5',GradientType=1 ); }
+  background: #075E54;
+  background: -moz-linear-gradient(left, #075E54 0%, #25D366 100%);
+  background: -webkit-linear-gradient(left, #075E54 0%, #25D366 100%);
+  background: linear-gradient(to right, #075E54 0%, #25D366 100%) !important;
+  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#075E54', endColorstr='#25D366',GradientType=1 ); }
 
 .gradient-8 {
   background: #F7B00F;
@@ -166,11 +166,11 @@
   filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#F7B00F', endColorstr='#F25521',GradientType=1 ); }
 
 .gradient-9, .datepicker.datepicker-dropdown td.day:hover, .datepicker.datepicker-dropdown th.next:hover, .datepicker.datepicker-dropdown th.prev:hover, .datepicker table tr td.selected, .datepicker table tr td.active, .datepicker table tr td.today, .datepicker table tr td.today:hover, .datepicker table tr td.today.disabled, .datepicker table tr td.today.disabled:hover {
-  background: #f31e7a !important;
-  background: -moz-linear-gradient(left, #f31e7a 0%, #fd712c 100%);
-  background: -webkit-linear-gradient(left, #f31e7a 0%, #fd712c 100%);
-  background: linear-gradient(to right, #f31e7a 0%, #fd712c 100%) !important;
-  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#f31e7a', endColorstr='#fd712c',GradientType=1 ); }
+  background: #075E54 !important;
+  background: -moz-linear-gradient(left, #075E54 0%, #25D366 100%);
+  background: -webkit-linear-gradient(left, #075E54 0%, #25D366 100%);
+  background: linear-gradient(to right, #075E54 0%, #25D366 100%) !important;
+  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#075E54', endColorstr='#25D366',GradientType=1 ); }
 
 .gradient-10 {
   background: #f25521 !important;
@@ -253,8 +253,8 @@ Fixing Order => Base + Typography >> General Layout + Grid >> Page Layout + Comp
    */
 :root {
   --bs-blue: #374C98;
-  --bs-indigo: #6610f2;
-  --bs-purple: #6f42c1;
+  --bs-indigo: #075E54;
+  --bs-purple: #25D366;
   --bs-pink: #EB62D0;
   --bs-red: #EE3232;
   --bs-orange: #ff9900;
@@ -8886,10 +8886,10 @@ label {
   color: #374C98; }
 
 .text-indigo {
-  color: #6610f2; }
+  color: #075E54; }
 
 .text-purple {
-  color: #6f42c1; }
+  color: #25D366; }
 
 .text-pink {
   color: #EB62D0; }
