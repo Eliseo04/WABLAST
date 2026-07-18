@@ -12,7 +12,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Vora : Crypto Trading UI Admin Bootstrap 5 Template" />
 <meta property="og:title" content="Vora : Crypto Trading UI Admin Bootstrap 5 & Laravel Template" />
-<meta property="og:description" content="Vora Laravel | Dashboard" />
+<meta property="og:description" content="Vora Laravel | Riwayat" />
 <meta property="og:image" content="../../xhtml/social-image.png" />
 <meta name="format-detection" content="telephone=no">
 
