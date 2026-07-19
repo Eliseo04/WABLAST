@@ -58,8 +58,8 @@
         </div>
         <div class="col-lg-5 text-lg-end">
             <div class="d-flex flex-wrap justify-content-lg-end gap-2">
-                <button class="btn btn-outline-secondary shadow-sm rounded-pill px-3 fw-medium">
-                    <i class="bi bi-cloud-arrow-up-fill me-2 text-primary"></i>Import Excel
+                <button class="btn btn-outline-wa shadow-sm rounded-pill px-3 fw-medium">
+                    <i class="bi bi-cloud-arrow-up-fill me-2 text-success"></i>Import Excel
                 </button>
                 <button class="btn btn-wa shadow-sm rounded-pill px-4" onclick="openAddModal()">
                     <i class="bi bi-person-plus-fill me-2"></i>Tambah Kontak

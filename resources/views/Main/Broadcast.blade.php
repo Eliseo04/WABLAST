@@ -51,6 +51,48 @@
     .btn-outline-wa:hover { background-color: var(--wa-green); color: white; }
     .btn-wa:disabled { background-color: #a8dcb8; border-color: #a8dcb8; }
 
+    /* Tombol aksi ikon minimalis (Tambah Kontak, Ubah, Hapus) */
+    .btn-icon-mini {
+        width: 32px; height: 32px; padding: 0; display: inline-flex;
+        align-items: center; justify-content: center; font-size: 14px;
+    }
+
+    .modal-broadcast-summary {
+        background: #f8fafc;
+        border: 1px solid #e9ecef;
+        border-radius: 18px;
+        padding: 16px 18px;
+        margin-bottom: 18px;
+    }
+    .modal-broadcast-summary .summary-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+    .modal-broadcast-summary .summary-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        color: #6c757d;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    .modal-broadcast-summary .summary-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #212529;
+        margin-bottom: 8px;
+    }
+    .modal-broadcast-summary .summary-message {
+        font-size: .94rem;
+        color: #495057;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
     #filterTabs {
         background: #f1f0f5;
         padding: 4px;
@@ -65,14 +107,20 @@
         box-shadow: none !important;
     }
     #filterTabs button:focus, #filterTabs button:focus-visible { outline: none !important; box-shadow: none !important; }
-    #filterTabs button:hover:not(.tab-active) { background: rgba(0,0,0,0.05); color: #495057; }
+    #filterTabs button:hover:not(.tab-active) { background: rgba(37, 211, 102, 0.12); color: #25d366; }
     #filterTabs button.tab-active {
-        background: linear-gradient(135deg, #6c5ce7, #8e44ad) !important;
+        background: linear-gradient(135deg, #25d366, #128c7e) !important;
         color: white !important;
-        box-shadow: 0 4px 12px rgba(109, 92, 231, 0.35);
+        box-shadow: 0 4px 12px rgba(37, 211, 102, 0.25);
     }
 
-    .stat-card { position: relative; overflow: hidden; }
+    .stat-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid rgba(37, 211, 102, 0.25);
+        box-shadow: 0 10px 30px rgba(37, 211, 102, 0.08);
+        background: #ffffff;
+    }
     .stat-icon-bg { position: absolute; right: -10px; bottom: -15px; font-size: 5rem; opacity: 0.05; transform: rotate(-15deg); }
 
     /* ==== Modal & Toast custom, tidak bergantung Bootstrap JS ==== */
@@ -118,7 +166,7 @@
             </div>
         </div>
         <div class="col-lg-4 mt-3 mt-lg-0 text-lg-end">
-            <button class="btn btn-wa btn-lg shadow-sm rounded-pill px-4" onclick="openModal('broadcastModal')">
+            <button class="btn btn-wa btn-lg shadow-sm rounded-pill px-4" onclick="openCreateModal()">
                 <i class="bi bi-plus-lg me-2"></i>Buat Broadcast Baru
             </button>
         </div>
@@ -207,19 +255,20 @@
 <!-- Backdrop tunggal untuk semua modal -->
 <div class="app-modal-backdrop" id="appModalBackdrop" onclick="closeAllModals()"></div>
 
-<!-- Modal 1: Buat Broadcast Baru (hanya Nama, Pesan, Delay) -->
+<!-- Modal 1: Buat / Ubah Broadcast (Nama, Pesan, Delay) -->
 <div class="app-modal" id="broadcastModal">
     <div class="app-modal-dialog modal-lg">
         <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-0">
             <div class="card-body p-4">
                 <div class="d-flex align-items-start justify-content-between mb-3">
                     <div>
-                        <h5 class="fw-bold mb-1">Buat Broadcast Baru</h5>
-                        <p class="text-muted small mb-0">Isi nama, pesan, dan delay. Kontak tujuan dipilih di langkah berikutnya.</p>
+                        <h5 class="fw-bold mb-1" id="broadcastModalTitle">Buat Broadcast Baru</h5>
+                        <p class="text-muted small mb-0" id="broadcastModalSubtitle">Isi nama, pesan, dan delay. Kontak tujuan dipilih di langkah berikutnya.</p>
                     </div>
                     <button type="button" class="btn-close" onclick="closeModal('broadcastModal')" aria-label="Tutup"></button>
                 </div>
                 <form id="broadcastForm" novalidate>
+                    <input type="hidden" id="editingBroadcastId" value="">
                     <div class="mb-3">
                         <label for="broadcastName" class="form-label fw-semibold">Nama Broadcast</label>
                         <input type="text" id="broadcastName" class="form-control" placeholder="Contoh: Promo Diskon Agustus" required>
@@ -250,7 +299,7 @@
 
                     <div class="d-flex justify-content-end gap-2 pt-2">
                         <button type="button" class="btn btn-light rounded-pill px-4" onclick="closeModal('broadcastModal')">Batal</button>
-                        <button type="submit" class="btn btn-wa rounded-pill px-4">
+                        <button type="submit" class="btn btn-wa rounded-pill px-4" id="broadcastSubmitBtn">
                             <i class="bi bi-save2 me-1"></i>Simpan Broadcast
                         </button>
                     </div>
@@ -260,17 +309,30 @@
     </div>
 </div>
 
-<!-- Modal 2: Pilih Kontak untuk broadcast tertentu -->
+<!-- Modal 2: Pilih / Tambah Kontak untuk broadcast tertentu -->
 <div class="app-modal" id="contactPickModal">
     <div class="app-modal-dialog modal-lg">
         <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-0">
             <div class="card-body p-4">
                 <div class="d-flex align-items-start justify-content-between mb-1">
                     <div>
-                        <h5 class="fw-bold mb-1">Pilih Kontak Tujuan</h5>
+                        <h5 class="fw-bold mb-1" id="pickModalTitle">Pilih Kontak Tujuan</h5>
                         <p class="text-muted small mb-0">Broadcast: <b id="pickBroadcastName">-</b></p>
                     </div>
                     <button type="button" class="btn-close" onclick="closeModal('contactPickModal')" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-broadcast-summary">
+                    <div class="summary-row">
+                        <div>
+                            <div class="summary-label">Nama Broadcast</div>
+                            <div class="summary-title" id="pickBroadcastNameTitle">-</div>
+                        </div>
+                        <span class="badge bg-success-subtle text-success">Informasi</span>
+                    </div>
+                    <div>
+                        <div class="summary-label">Pesan yang akan dikirim</div>
+                        <div class="summary-message" id="pickBroadcastMessage">-</div>
+                    </div>
                 </div>
 
                 <div class="d-flex align-items-center justify-content-between mb-2 mt-3">
@@ -315,6 +377,25 @@
                 <div class="d-flex gap-2 justify-content-center">
                     <button type="button" class="btn btn-light rounded-pill px-4 fw-semibold" onclick="closeModal('stopModal')">Batalkan</button>
                     <button type="button" class="btn btn-danger rounded-pill px-4 fw-semibold" id="confirmStopBtn">Ya, Hentikan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 4: Konfirmasi Hapus Broadcast -->
+<div class="app-modal" id="deleteBroadcastModal">
+    <div class="app-modal-dialog" style="max-width: 420px;">
+        <div class="card border-0 shadow-lg rounded-4 mb-0">
+            <div class="card-body p-4 text-center">
+                <div class="rounded-circle bg-danger bg-opacity-10 text-danger mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                    <i class="bi bi-trash3-fill fs-1"></i>
+                </div>
+                <h4 class="fw-bold">Hapus Broadcast?</h4>
+                <p class="text-muted mb-4">Broadcast <b id="deleteBroadcastName">ini</b> beserta seluruh riwayat pengirimannya akan dihapus permanen.</p>
+                <div class="d-flex gap-2 justify-content-center">
+                    <button type="button" class="btn btn-light rounded-pill px-4 fw-semibold" onclick="closeModal('deleteBroadcastModal')">Batalkan</button>
+                    <button type="button" class="btn btn-danger rounded-pill px-4 fw-semibold" id="confirmDeleteBtn">Ya, Hapus</button>
                 </div>
             </div>
         </div>
@@ -381,6 +462,7 @@
     let currentFilter = 'all';
     let activeBroadcastId = null;
     let pendingStopId = null;
+    let pendingDeleteId = null;
 
     // State khusus modal pilih kontak (per broadcast yang sedang dipilih)
     let pickingBroadcastId = null;
@@ -404,8 +486,9 @@
     const modalSelectAllBtn = document.getElementById('modalSelectAllBtn');
     const modalContactSearch = document.getElementById('modalContactSearch');
     const pickBroadcastName = document.getElementById('pickBroadcastName');
+    const pickBroadcastNameTitle = document.getElementById('pickBroadcastNameTitle');
 
-    // ================= Form Buat Broadcast =================
+    // ================= Form Buat / Ubah Broadcast =================
     messageInput.addEventListener('input', () => { charCount.textContent = messageInput.value.length; });
 
     document.querySelectorAll('input[name="delayOption"]').forEach(input => {
@@ -415,6 +498,51 @@
         });
     });
 
+    function resetBroadcastForm() {
+        broadcastForm.reset();
+        document.getElementById('editingBroadcastId').value = '';
+        document.getElementById('broadcastName').classList.remove('is-invalid');
+        messageInput.classList.remove('is-invalid');
+        charCount.textContent = '0';
+        customDelay.disabled = true;
+        document.querySelector('#delay30').checked = true;
+    }
+
+    function openCreateModal() {
+        resetBroadcastForm();
+        document.getElementById('broadcastModalTitle').textContent = 'Buat Broadcast Baru';
+        document.getElementById('broadcastModalSubtitle').textContent = 'Isi nama, pesan, dan delay. Kontak tujuan dipilih di langkah berikutnya.';
+        document.getElementById('broadcastSubmitBtn').innerHTML = '<i class="bi bi-save2 me-1"></i>Simpan Broadcast';
+        openModal('broadcastModal');
+    }
+
+    // Ubah broadcast — isi form dengan data yang sudah ada
+    function openEditModal(id) {
+        const broadcast = broadcasts.find(b => b.id === id);
+        if (!broadcast) return;
+
+        resetBroadcastForm();
+        document.getElementById('editingBroadcastId').value = id;
+        document.getElementById('broadcastName').value = broadcast.name;
+        messageInput.value = broadcast.message;
+        charCount.textContent = broadcast.message.length;
+
+        const delayRadios = document.querySelectorAll('input[name="delayOption"]');
+        const matched = Array.from(delayRadios).find(r => Number(r.value) === broadcast.delay);
+        if (matched) {
+            matched.checked = true;
+        } else {
+            document.getElementById('delayCustom').checked = true;
+            customDelay.disabled = false;
+            customDelay.value = broadcast.delay;
+        }
+
+        document.getElementById('broadcastModalTitle').textContent = 'Ubah Broadcast';
+        document.getElementById('broadcastModalSubtitle').textContent = 'Perbarui nama, pesan, atau delay broadcast ini.';
+        document.getElementById('broadcastSubmitBtn').innerHTML = '<i class="bi bi-check2 me-1"></i>Simpan Perubahan';
+        openModal('broadcastModal');
+    }
+
     broadcastForm.addEventListener('submit', event => {
         event.preventDefault();
 
@@ -423,6 +551,7 @@
         const message = messageInput.value.trim();
         const delayOption = document.querySelector('input[name="delayOption"]:checked').value;
         const delayValue = delayOption === 'custom' ? Number(customDelay.value) : Number(delayOption);
+        const editingId = document.getElementById('editingBroadcastId').value;
 
         let hasError = false;
         nameInput.classList.toggle('is-invalid', !name);
@@ -435,28 +564,35 @@
             return;
         }
 
-        const broadcast = {
-            id: nextBroadcastId++,
-            name, message, delay: delayValue,
-            total: 0, success: 0, failed: 0, pending: 0,
-            status: 'Draft',
-            details: []
-        };
+        if (editingId) {
+            // Mode Ubah
+            const broadcast = broadcasts.find(b => b.id === Number(editingId));
+            if (broadcast) {
+                broadcast.name = name;
+                broadcast.message = message;
+                broadcast.delay = delayValue;
+            }
+            renderBroadcasts();
+            closeModal('broadcastModal');
+            showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${name}</b> berhasil diperbarui.`, 'success');
+        } else {
+            // Mode Tambah Baru
+            const broadcast = {
+                id: nextBroadcastId++,
+                name, message, delay: delayValue,
+                total: 0, success: 0, failed: 0, pending: 0,
+                status: 'Draft',
+                details: []
+            };
 
-        broadcasts.unshift(broadcast);
-        renderBroadcasts();
-
-        broadcastForm.reset();
-        nameInput.classList.remove('is-invalid');
-        messageInput.classList.remove('is-invalid');
-        charCount.textContent = '0';
-        customDelay.disabled = true;
-
-        closeModal('broadcastModal');
-        showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${name}</b> tersimpan. Silakan pilih kontak untuk mulai mengirim.`, 'success');
+            broadcasts.unshift(broadcast);
+            renderBroadcasts();
+            closeModal('broadcastModal');
+            showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${name}</b> tersimpan. Silakan pilih kontak untuk mulai mengirim.`, 'success');
+        }
     });
 
-    // ================= Modal Pilih Kontak =================
+    // ================= Modal Pilih / Tambah Kontak =================
     function openContactPickModal(broadcastId) {
         const broadcast = broadcasts.find(b => b.id === broadcastId);
         if (!broadcast) return;
@@ -466,6 +602,28 @@
         modalSearchTerm = '';
         modalContactSearch.value = '';
         pickBroadcastName.textContent = broadcast.name;
+        pickBroadcastNameTitle.textContent = broadcast.name;
+        pickBroadcastMessage.textContent = broadcast.message || '-';
+        document.getElementById('pickModalTitle').textContent = 'Pilih Kontak Tujuan';
+
+        renderModalContacts();
+        openModal('contactPickModal');
+    }
+
+    // Tambah kontak ke broadcast yang sudah berjalan/selesai (tidak reset kontak yang sudah ada)
+    function openAddContactModal(broadcastId) {
+        const broadcast = broadcasts.find(b => b.id === broadcastId);
+        if (!broadcast) return;
+
+        pickingBroadcastId = broadcastId;
+        // Kontak yang sudah ada di broadcast ini otomatis tercentang, biar kelihatan mana yang sudah ditambahkan
+        modalSelectedContacts = new Set(broadcast.details.map(d => d.id));
+        modalSearchTerm = '';
+        modalContactSearch.value = '';
+        pickBroadcastName.textContent = broadcast.name;
+        pickBroadcastNameTitle.textContent = broadcast.name;
+        pickBroadcastMessage.textContent = broadcast.message || '-';
+        document.getElementById('pickModalTitle').textContent = 'Tambah Kontak Tujuan';
 
         renderModalContacts();
         openModal('contactPickModal');
@@ -539,18 +697,50 @@
         if (!broadcast) return;
 
         const contactsToSend = contacts.filter(c => modalSelectedContacts.has(c.id));
-        broadcast.details = contactsToSend.map(c => ({ ...c, status: 'Pending', error: null }));
-        broadcast.total = contactsToSend.length;
-        broadcast.pending = contactsToSend.length;
-        broadcast.success = 0;
-        broadcast.failed = 0;
 
-        closeModal('contactPickModal');
-        showToast(`<i class="bi bi-rocket-takeoff-fill me-2"></i>Broadcast <b>${broadcast.name}</b> mulai dikirim ke ${contactsToSend.length} nomor.`, 'success');
+        if (broadcast.status === 'Draft') {
+            // Alur awal: pilih kontak lalu langsung mulai kirim
+            broadcast.details = contactsToSend.map(c => ({ ...c, status: 'Pending', error: null }));
+            broadcast.total = contactsToSend.length;
+            broadcast.pending = contactsToSend.length;
+            broadcast.success = 0;
+            broadcast.failed = 0;
 
-        activeBroadcastId = broadcast.id;
-        startBroadcast(broadcast.id);
-        document.getElementById('detailCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            closeModal('contactPickModal');
+            showToast(`<i class="bi bi-rocket-takeoff-fill me-2"></i>Broadcast <b>${broadcast.name}</b> mulai dikirim ke ${contactsToSend.length} nomor.`, 'success');
+
+            activeBroadcastId = broadcast.id;
+            startBroadcast(broadcast.id);
+            document.getElementById('detailCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+            // Alur "Tambah Kontak": hanya tambahkan kontak baru yang belum ada di broadcast ini
+            const existingIds = new Set(broadcast.details.map(d => d.id));
+            const newContacts = contactsToSend.filter(c => !existingIds.has(c.id));
+
+            if (newContacts.length === 0) {
+                closeModal('contactPickModal');
+                showToast('<i class="bi bi-info-circle-fill me-2"></i>Tidak ada kontak baru yang ditambahkan.', 'dark');
+                return;
+            }
+
+            const newDetails = newContacts.map(c => ({ ...c, status: 'Pending', error: null }));
+            broadcast.details = broadcast.details.concat(newDetails);
+            broadcast.total += newDetails.length;
+            broadcast.pending += newDetails.length;
+
+            closeModal('contactPickModal');
+            showToast(`<i class="bi bi-person-plus-fill me-2"></i>${newDetails.length} kontak baru ditambahkan ke <b>${broadcast.name}</b>.`, 'success');
+
+            // Lanjutkan pengiriman untuk kontak baru ini
+            if (broadcast.status !== 'Running') {
+                broadcast.status = 'Running';
+            }
+            activeBroadcastId = broadcast.id;
+            continueBroadcastLoop(broadcast.id);
+            if (activeBroadcastId === broadcast.id) showBroadcastDetail(broadcast.id);
+        }
+
+        renderBroadcasts();
     });
 
     // ================= Filter Tabs =================
@@ -596,19 +786,35 @@
             const statusIcon = isRun ? '<span class="pulse-dot me-2"></span>' : '';
             const rowActive = b.id === activeBroadcastId ? 'active-row' : '';
 
-            let actionButtons = '';
+            // Tombol fungsi utama (icon-only untuk draft)
+            let mainButton = '';
             if (isDraft) {
-                actionButtons = `<button class="btn btn-sm btn-wa rounded-pill" onclick="openContactPickModal(${b.id})">
-                    <i class="bi bi-person-check me-1"></i>Pilih Kontak & Kirim
+                mainButton = `<button class="btn btn-sm btn-wa rounded-pill btn-icon-mini me-1" onclick="openContactPickModal(${b.id})" title="Pilih Kontak & Kirim">
+                    <i class="bi bi-person-check"></i>
                 </button>`;
             } else {
-                actionButtons = `
+                mainButton = `
                     <button class="btn btn-sm btn-light border shadow-sm rounded-pill me-1" onclick="showBroadcastDetail(${b.id})" title="Lihat Detail">
                         <i class="bi bi-eye"></i>
                     </button>
-                    ${isRun ? `<button class="btn btn-sm btn-outline-danger shadow-sm rounded-pill" onclick="askStopBroadcast(${b.id})" title="Hentikan"><i class="bi bi-stop-fill"></i></button>` : ''}
+                    ${isRun ? `<button class="btn btn-sm btn-outline-danger shadow-sm rounded-pill me-1" onclick="askStopBroadcast(${b.id})" title="Hentikan"><i class="bi bi-stop-fill"></i></button>` : ''}
                 `;
             }
+
+            // Tombol tambahan baru: Tambah Kontak, Ubah, Hapus — ikon minimalis
+            const addContactBtn = !isDraft
+                ? `<button class="btn btn-sm btn-light border shadow-sm rounded-pill btn-icon-mini me-1" onclick="openAddContactModal(${b.id})" title="Tambah Kontak">
+                        <i class="bi bi-person-plus"></i>
+                   </button>`
+                : '';
+
+            const editBtn = `<button class="btn btn-sm btn-light border shadow-sm rounded-pill btn-icon-mini me-1" onclick="openEditModal(${b.id})" title="Ubah Broadcast">
+                        <i class="bi bi-pencil"></i>
+                   </button>`;
+
+            const deleteBtn = `<button class="btn btn-sm btn-light border shadow-sm rounded-pill btn-icon-mini text-danger" onclick="askDeleteBroadcast(${b.id})" title="Hapus Broadcast">
+                        <i class="bi bi-trash"></i>
+                   </button>`;
 
             return `
                 <tr class="broadcast-row ${rowActive}">
@@ -627,7 +833,7 @@
                     <td class="text-center">
                         <span class="badge rounded-pill px-3 py-2 ${badgeClass}">${statusIcon}${b.status}</span>
                     </td>
-                    <td class="text-end">${actionButtons}</td>
+                    <td class="text-end">${mainButton}${addContactBtn}${editBtn}${deleteBtn}</td>
                 </tr>
             `;
         }).join('');
@@ -645,12 +851,26 @@
         const broadcast = broadcasts.find(b => b.id === id);
         if (!broadcast || broadcast.status !== 'Draft') return;
         broadcast.status = 'Running';
+        continueBroadcastLoop(id);
+    }
+
+    // Loop pengiriman — dipakai baik untuk kirim awal maupun lanjutan setelah tambah kontak
+    function continueBroadcastLoop(id) {
+        const broadcast = broadcasts.find(b => b.id === id);
+        if (!broadcast) return;
+        if (broadcast._looping) return; // cegah loop dobel kalau sudah berjalan
+        broadcast._looping = true;
 
         function sendNext() {
-            if (broadcast.status !== 'Running') { renderBroadcasts(); return; }
+            if (broadcast.status !== 'Running') {
+                broadcast._looping = false;
+                renderBroadcasts();
+                return;
+            }
 
             const next = broadcast.details.find(d => d.status === 'Pending');
             if (!next) {
+                broadcast._looping = false;
                 broadcast.status = 'Selesai';
                 renderBroadcasts();
                 if (activeBroadcastId === id) showBroadcastDetail(id);
@@ -673,7 +893,6 @@
         }
 
         renderBroadcasts();
-        showBroadcastDetail(id);
         sendNext();
     }
 
@@ -692,6 +911,37 @@
         }
         closeModal('stopModal');
         pendingStopId = null;
+    });
+
+    // ================= Hapus Broadcast =================
+    function askDeleteBroadcast(id) {
+        const broadcast = broadcasts.find(b => b.id === id);
+        if (!broadcast) return;
+        pendingDeleteId = id;
+        document.getElementById('deleteBroadcastName').textContent = broadcast.name;
+        openModal('deleteBroadcastModal');
+    }
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        const broadcast = broadcasts.find(b => b.id === pendingDeleteId);
+        if (broadcast) {
+            broadcasts = broadcasts.filter(b => b.id !== pendingDeleteId);
+            if (activeBroadcastId === pendingDeleteId) {
+                activeBroadcastId = null;
+                detailBroadcastName.textContent = 'Belum ada yang dipilih';
+                detailBroadcastName.className = 'badge bg-light text-dark border';
+                activeBroadcastDetails.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-cursor"></i>
+                        <h6 class="fw-bold">Pilih Riwayat Broadcast</h6>
+                        <p class="mb-0">Klik tombol "Detail" pada tabel di atas untuk memantau status per kontak.</p>
+                    </div>`;
+            }
+            renderBroadcasts();
+            showToast(`<i class="bi bi-trash3-fill me-2"></i>Broadcast <b>${broadcast.name}</b> telah dihapus.`, 'dark');
+        }
+        closeModal('deleteBroadcastModal');
+        pendingDeleteId = null;
     });
 
     // ================= Detail Broadcast =================
