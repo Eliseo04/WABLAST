@@ -202,6 +202,7 @@
             modalInstance.hide();
         } else {
             const modal = document.getElementById(elementId);
+            document.activeElement.blur();
             modal.classList.remove('show');
             modal.style.display = 'none';
             document.body.classList.remove('modal-open');
@@ -266,6 +267,18 @@
             </tr>`;
         }).join('');
     }
+
+
+    function attachFallbackDismiss(elementId) {
+    if (hasBootstrap) return; // Bootstrap JS sudah handle sendiri, tidak perlu fallback
+        const modal = document.getElementById(elementId);
+        modal.querySelectorAll('[data-bs-dismiss="modal"]').forEach(btn => {
+            btn.addEventListener('click', () => hideBootstrapModal(null, elementId));
+        });
+    }
+
+    attachFallbackDismiss('modalKontak');
+    attachFallbackDismiss('modalHapus');
 
     function openAddModal() {
         form.reset();
