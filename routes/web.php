@@ -23,8 +23,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('Autentikasi.login');
 });
-//AUTENTIKASI
-Route::get('Login', [LoginController::class,'Login']);
+
+// AUTENTIKASI
+Route::get('Login', [LoginController::class, 'Login'])->name('login');
+Route::post('Login', [LoginController::class, 'Authenticate'])->name('login.authenticate');
+Route::post('Logout', [LoginController::class, 'Logout'])->name('logout')->middleware('auth:admin');
 
 //MAIN
 Route::get('Index', [DashboardController::class,'Index']);
@@ -34,4 +37,9 @@ Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
 
 //SETTINGS
 Route::get('Settings', [SettingController::class,'ATP']);
-Route::get('Profile', [ProfileController::class,'Profile']);
+
+Route::middleware('auth:admin')->group(function () {
+    Route::get('Profile', [ProfileController::class, 'Profile'])->name('profile');
+    Route::put('Profile', [ProfileController::class, 'Update'])->name('profile.update');
+    Route::put('Profile/Password', [ProfileController::class, 'ChangePassword'])->name('profile.password');
+});

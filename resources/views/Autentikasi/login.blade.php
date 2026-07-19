@@ -521,16 +521,11 @@
                 {{-- ===================== KREDENSIAL DEMO (SEMENTARA) =====================
                      Catatan: Ini hanya untuk keperluan demo/testing tampilan.
                      Hapus blok ini setelah autentikasi asli terhubung ke database. --}}
-                <div class="demo-credential mb-3">
-                    <i class="bi bi-info-circle"></i>
-                    <span>
-                        Demo login — Username: <strong>admin</strong> &nbsp;|&nbsp; Password: <strong>admin123</strong>
-                    </span>
-                </div>
+               
 
                 {{-- ===================== FORM LOGIN ===================== --}}
                 {{-- Dummy route, sesuaikan dengan route asli aplikasi Anda --}}
-                <form id="loginForm" action="{{ url('/Index') }}" method="POST" novalidate>
+                <form id="loginForm" action="{{ route('login.authenticate') }}" method="POST" novalidate>
                     @csrf
 
                     {{-- Username --}}
@@ -606,105 +601,33 @@
     {{--  3) JAVASCRIPT — Interaksi Halaman Login                      --}}
     {{-- ============================================================= --}}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
 
-            // -----------------------------------------------------------
-            // 1) SHOW / HIDE PASSWORD
-            // -----------------------------------------------------------
-            const togglePassword = document.getElementById('togglePassword');
-            const passwordInput  = document.getElementById('password');
-            const toggleIcon     = document.getElementById('togglePasswordIcon');
+        // Show / Hide Password
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput  = document.getElementById('password');
+        const toggleIcon     = document.getElementById('togglePasswordIcon');
 
-            togglePassword.addEventListener('click', function () {
-                const isPassword = passwordInput.getAttribute('type') === 'password';
-                passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
-                toggleIcon.classList.toggle('bi-eye-slash', !isPassword);
-                toggleIcon.classList.toggle('bi-eye', isPassword);
-            });
-
-            // -----------------------------------------------------------
-            // 2) VALIDASI SEDERHANA (client-side) + ALERT ERROR
-            // -----------------------------------------------------------
-            const loginForm       = document.getElementById('loginForm');
-            const usernameInput   = document.getElementById('username');
-            const passwordFeedback = document.getElementById('passwordFeedback');
-            const loginAlert      = document.getElementById('loginAlert');
-            const loginAlertText  = document.getElementById('loginAlertText');
-
-            const loginBtn        = document.getElementById('loginBtn');
-            const loginBtnText    = document.getElementById('loginBtnText');
-            const loginBtnSpinner = document.getElementById('loginBtnSpinner');
-
-            function showAlert(message) {
-                loginAlertText.textContent = message;
-                loginAlert.classList.remove('d-none');
-            }
-
-            function hideAlert() {
-                loginAlert.classList.add('d-none');
-            }
-
-            // Kredensial demo sementara — HAPUS setelah autentikasi asli terhubung ke database.
-            const DEMO_USERNAME = 'admin';
-            const DEMO_PASSWORD = 'admin123';
-
-            loginForm.addEventListener('submit', function (e) {
-                e.preventDefault(); // form ini didemokan secara client-side, ganti dengan submit asli ke server saat backend sudah siap
-
-                hideAlert();
-                usernameInput.classList.remove('is-invalid');
-                passwordInput.classList.remove('is-invalid');
-                passwordFeedback.classList.add('d-none');
-
-                let hasError = false;
-
-                if (usernameInput.value.trim() === '') {
-                    usernameInput.classList.add('is-invalid');
-                    hasError = true;
-                }
-
-                if (passwordInput.value.trim() === '') {
-                    passwordInput.classList.add('is-invalid');
-                    passwordFeedback.classList.remove('d-none');
-                    hasError = true;
-                }
-
-                if (hasError) {
-                    showAlert('Username dan Password wajib diisi.');
-                    return;
-                }
-
-                // -------------------------------------------------------
-                // 3) LOADING STATE saat tombol Login ditekan
-                // -------------------------------------------------------
-                loginBtn.disabled = true;
-                loginBtnText.textContent = 'Sedang Masuk...';
-                loginBtnSpinner.classList.remove('d-none');
-
-                // -------------------------------------------------------
-                // 4) VALIDASI KREDENSIAL DEMO
-                //    Ganti blok ini dengan pemanggilan route login asli
-                //    (form submit biasa / fetch ke controller Auth).
-                // -------------------------------------------------------
-                setTimeout(function () {
-                    const usernameOk = usernameInput.value.trim() === DEMO_USERNAME;
-                    const passwordOk = passwordInput.value.trim() === DEMO_PASSWORD;
-
-                    if (usernameOk && passwordOk) {
-                        // Redirect ke halaman utama setelah login berhasil
-                        window.location.href = "{{ url('/Index') }}";
-                    } else {
-                        loginBtn.disabled = false;
-                        loginBtnText.textContent = 'Masuk';
-                        loginBtnSpinner.classList.add('d-none');
-                        usernameInput.classList.add('is-invalid');
-                        passwordInput.classList.add('is-invalid');
-                        showAlert('Username atau Password salah.');
-                    }
-                }, 700); // simulasi jeda proses login
-            });
+        togglePassword.addEventListener('click', function () {
+            const isPassword = passwordInput.getAttribute('type') === 'password';
+            passwordInput.setAttribute('type', isPassword ? 'text' : 'password');
+            toggleIcon.classList.toggle('bi-eye-slash', !isPassword);
+            toggleIcon.classList.toggle('bi-eye', isPassword);
         });
-    </script>
+
+        // Loading state saat submit ke server (form dikirim langsung, tidak di-preventDefault)
+        const loginForm       = document.getElementById('loginForm');
+        const loginBtn        = document.getElementById('loginBtn');
+        const loginBtnText    = document.getElementById('loginBtnText');
+        const loginBtnSpinner = document.getElementById('loginBtnSpinner');
+
+        loginForm.addEventListener('submit', function () {
+            loginBtn.disabled = true;
+            loginBtnText.textContent = 'Sedang Masuk...';
+            loginBtnSpinner.classList.remove('d-none');
+        });
+    });
+</script>
 </body>
 </html>

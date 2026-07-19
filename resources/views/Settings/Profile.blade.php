@@ -9,9 +9,13 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 {{-- ============================================================
      PROFILE PAGE
-     Halaman ini menampilkan informasi akun Administrator tunggal.
-     Semua data bertanda dummy siap diganti dengan data dari Controller,
-     contoh: {{ $admin->name }}, {{ $admin->email }}, dsb.
+     Halaman ini menampilkan informasi akun Administrator yang login.
+     Data diambil dari $admin, $stats, $activities yang dikirim oleh
+     App\Http\Controllers\Settings\ProfileController.
+
+     Catatan: Form "Ubah Password" menggunakan AJAX (fetch) sehingga
+     jika password saat ini salah / konfirmasi tidak sama, modal TIDAK
+     tertutup dan error langsung ditampilkan di dalam modal tanpa reload.
 ============================================================ --}}
 
 <style>
@@ -107,6 +111,10 @@
         border-color: var(--wa-green-dark);
         color: #fff;
         transform: translateY(-1px);
+    }
+
+    .btn-wa:disabled {
+        opacity: .75;
     }
 
     .btn-wa-outline {
@@ -312,6 +320,24 @@
 
 <div class="profile-page">
 
+    {{-- ================= ALERT SUKSES (redirect biasa, mis. Edit Profile) ================= --}}
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-check-circle-fill me-1"></i>
+            {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    {{-- ================= ALERT ERROR EDIT PROFILE ================= --}}
+    @if ($errors->has('name') || $errors->has('username') || $errors->has('email') || $errors->has('phone') || $errors->has('avatar'))
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            {{ $errors->first('name') ?? $errors->first('username') ?? $errors->first('email') ?? $errors->first('phone') ?? $errors->first('avatar') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
     {{-- ================= SECTION 1: PROFILE HEADER ================= --}}
     <div class="card profile-hero mb-4">
         <div class="card-body p-4">
@@ -319,7 +345,7 @@
 
                 <div class="d-flex align-items-center gap-3 flex-wrap">
                     <div class="profile-avatar-wrap">
-                        <img src="{{ $admin->avatar ?? 'https://ui-avatars.com/api/?name=Admin+Wazap&background=25D366&color=fff&size=128' }}"
+                        <img src="{{ $admin->avatar ? asset('storage/' . $admin->avatar) : 'https://ui-avatars.com/api/?name=' . urlencode($admin->name ?? $admin->username) . '&background=25D366&color=fff&size=128' }}"
                              alt="Foto Profil {{ $admin->name ?? 'Admin' }}">
                         <span class="status-dot"></span>
                     </div>
@@ -398,7 +424,7 @@
                                 <div class="info-icon"><i class="bi bi-calendar-check"></i></div>
                                 <div>
                                     <div class="info-label">Tanggal Akun Dibuat</div>
-                                    <div class="info-value">{{ $admin->created_at ?? '12 Januari 2025' }}</div>
+                                    <div class="info-value">{{ $admin->created_at ? $admin->created_at->translatedFormat('d F Y') : '-' }}</div>
                                 </div>
                             </div>
                         </div>
@@ -407,7 +433,7 @@
                                 <div class="info-icon"><i class="bi bi-clock-history"></i></div>
                                 <div>
                                     <div class="info-label">Login Terakhir</div>
-                                    <div class="info-value">{{ $admin->last_login ?? '18 Juli 2026, 09:42' }}</div>
+                                    <div class="info-value">{{ $admin->last_login ? $admin->last_login->translatedFormat('d F Y, H:i') : 'Belum pernah login' }}</div>
                                 </div>
                             </div>
                         </div>
@@ -452,28 +478,28 @@
                 <div class="col-6 col-md-3">
                     <div class="stat-card">
                         <div class="stat-icon wa-stat-icon--green"><i class="bi bi-send"></i></div>
-                        <div class="stat-value">{{ $stats['total_broadcast'] ?? '128' }}</div>
+                        <div class="stat-value">{{ $stats['total_broadcast'] ?? '0' }}</div>
                         <div class="stat-label">Total Broadcast</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="stat-card">
                         <div class="stat-icon wa-stat-icon--blue"><i class="bi bi-people"></i></div>
-                        <div class="stat-value">{{ $stats['total_kontak'] ?? '3.240' }}</div>
+                        <div class="stat-value">{{ $stats['total_kontak'] ?? '0' }}</div>
                         <div class="stat-label">Total Kontak</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="stat-card">
                         <div class="stat-icon wa-stat-icon--teal"><i class="bi bi-check2-circle"></i></div>
-                        <div class="stat-value">{{ $stats['broadcast_berhasil'] ?? '119' }}</div>
+                        <div class="stat-value">{{ $stats['broadcast_berhasil'] ?? '0' }}</div>
                         <div class="stat-label">Broadcast Berhasil</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
                     <div class="stat-card">
                         <div class="stat-icon wa-stat-icon--purple"><i class="bi bi-calendar3"></i></div>
-                        <div class="stat-value">{{ $stats['broadcast_bulan_ini'] ?? '24' }}</div>
+                        <div class="stat-value">{{ $stats['broadcast_bulan_ini'] ?? '0' }}</div>
                         <div class="stat-label">Broadcast Bulan Ini</div>
                     </div>
                 </div>
@@ -488,22 +514,20 @@
 
                     <div class="timeline">
                         @php
-                            $activities = $activities ?? [
-                                ['icon' => 'bi-box-arrow-in-right', 'title' => 'Login ke aplikasi', 'time' => '18 Juli 2026, 09:42'],
-                                ['icon' => 'bi-send', 'title' => 'Mengirim Broadcast "Promo Agustus"', 'time' => '17 Juli 2026, 15:10'],
-                                ['icon' => 'bi-person-plus', 'title' => 'Menambahkan 25 Kontak baru', 'time' => '17 Juli 2026, 10:05'],
-                                ['icon' => 'bi-pencil-square', 'title' => 'Mengubah Profile', 'time' => '15 Juli 2026, 20:33'],
-                                ['icon' => 'bi-shield-lock', 'title' => 'Mengganti Password', 'time' => '10 Juli 2026, 08:15'],
+                            $activityList = $activities ?? [
+                                ['icon' => 'bi-box-arrow-in-right', 'title' => 'Login ke aplikasi', 'time' => '-'],
                             ];
                         @endphp
 
-                        @foreach ($activities as $activity)
+                        @forelse ($activityList as $activity)
                             <div class="timeline-item">
                                 <div class="timeline-icon"><i class="bi {{ $activity['icon'] }}"></i></div>
                                 <div class="timeline-title">{{ $activity['title'] }}</div>
                                 <div class="timeline-time"><i class="bi bi-clock me-1"></i>{{ $activity['time'] }}</div>
                             </div>
-                        @endforeach
+                        @empty
+                            <p class="text-muted small mb-0">Belum ada aktivitas.</p>
+                        @endforelse
                     </div>
 
                 </div>
@@ -517,7 +541,7 @@
 <div class="modal fade" id="editProfileModal" tabindex="-1" aria-labelledby="editProfileModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius: var(--wa-radius); border:none;">
-            <form action="#" method="POST">
+            <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <div class="modal-header border-0 pb-0">
@@ -525,21 +549,43 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+
+                    <div class="mb-3 text-center">
+                        <img src="{{ $admin->avatar ? asset('storage/' . $admin->avatar) : 'https://ui-avatars.com/api/?name=' . urlencode($admin->name ?? $admin->username) . '&background=25D366&color=fff&size=128' }}"
+                             class="rounded-circle mb-2" width="80" height="80" style="object-fit:cover;">
+                        <input type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror" accept="image/*">
+                        @error('avatar')
+                            <div class="invalid-feedback d-block">{{ $message }}</div>
+                        @enderror
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label small text-muted">Nama Lengkap</label>
-                        <input type="text" name="name" class="form-control" value="{{ $admin->name ?? 'Admin Wazap' }}">
+                        <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name', $admin->name) }}">
+                        @error('name')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label small text-muted">Username</label>
-                        <input type="text" name="username" class="form-control" value="{{ $admin->username ?? 'admin_wazap' }}">
+                        <input type="text" name="username" class="form-control @error('username') is-invalid @enderror" value="{{ old('username', $admin->username) }}">
+                        @error('username')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
                     <div class="mb-3">
                         <label class="form-label small text-muted">Email</label>
-                        <input type="email" name="email" class="form-control" value="{{ $admin->email ?? 'admin@wazap.id' }}">
+                        <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $admin->email) }}">
+                        @error('email')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
                     <div class="mb-0">
                         <label class="form-label small text-muted">Nomor Telepon</label>
-                        <input type="text" name="phone" class="form-control" value="{{ $admin->phone ?? '+62 812-3456-7890' }}">
+                        <input type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $admin->phone) }}">
+                        @error('phone')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -551,11 +597,13 @@
     </div>
 </div>
 
-{{-- ================= MODAL: UBAH PASSWORD ================= --}}
+{{-- ================= MODAL: UBAH PASSWORD =================
+     Form ini disubmit via AJAX (lihat script di bawah), sehingga modal
+     TIDAK tertutup saat validasi gagal — error langsung tampil di sini. --}}
 <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius: var(--wa-radius); border:none;">
-            <form action="#" method="POST">
+            <form id="changePasswordForm" action="{{ route('profile.password') }}" method="POST">
                 @csrf
                 @method('PUT')
                 <div class="modal-header border-0 pb-0">
@@ -563,17 +611,22 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
+
+                    <div id="passwordAlertBox" class="alert alert-danger py-2 px-3 small mb-3 d-none" role="alert"></div>
+
                     <div class="mb-3">
                         <label class="form-label small text-muted">Password Saat Ini</label>
-                        <input type="password" name="current_password" class="form-control" placeholder="Masukkan password saat ini">
+                        <input type="password" name="current_password" id="current_password" class="form-control" placeholder="Masukkan password saat ini">
+                        <div class="invalid-feedback" id="err_current_password"></div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small text-muted">Password Baru</label>
-                        <input type="password" name="new_password" class="form-control" placeholder="Minimal 8 karakter">
+                        <input type="password" name="new_password" id="new_password" class="form-control" placeholder="Minimal 8 karakter">
+                        <div class="invalid-feedback" id="err_new_password"></div>
                     </div>
                     <div class="mb-0">
                         <label class="form-label small text-muted">Konfirmasi Password Baru</label>
-                        <input type="password" name="new_password_confirmation" class="form-control" placeholder="Ulangi password baru">
+                        <input type="password" name="new_password_confirmation" id="new_password_confirmation" class="form-control" placeholder="Ulangi password baru">
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -588,21 +641,141 @@
 @endsection
 
 @push('scripts')
-<script>
-    // Dummy JS: contoh validasi sederhana konfirmasi password baru sebelum submit.
-    document.addEventListener('DOMContentLoaded', function () {
-        const passwordForm = document.querySelector('#changePasswordModal form');
-        if (passwordForm) {
-            passwordForm.addEventListener('submit', function (e) {
-                const newPassword = passwordForm.querySelector('[name="new_password"]').value;
-                const confirmPassword = passwordForm.querySelector('[name="new_password_confirmation"]').value;
-
-                if (newPassword !== confirmPassword) {
-                    e.preventDefault();
-                    alert('Konfirmasi password baru tidak sama. Silakan periksa kembali.');
+{{-- Auto-buka kembali modal Edit Profile jika ada error validasi setelah redirect
+     (form ini masih submit biasa / non-AJAX). --}}
+@if ($errors->has('name') || $errors->has('username') || $errors->has('email') || $errors->has('phone') || $errors->has('avatar'))
+    <script>
+        window.addEventListener('load', function () {
+            try {
+                if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                    var modalEl = document.getElementById('editProfileModal');
+                    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
                 }
-            });
+            } catch (err) {
+                console.warn('Modal editProfile tidak bisa dibuka otomatis:', err);
+            }
+        });
+    </script>
+@endif
+
+<script>
+    // ============================================================
+    // UBAH PASSWORD — submit via AJAX (fetch)
+    // Modal TIDAK tertutup saat validasi gagal; error langsung
+    // ditampilkan di dalam modal tanpa reload halaman.
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', function () {
+        const passwordForm = document.getElementById('changePasswordForm');
+        if (!passwordForm) return;
+
+        const alertBox = document.getElementById('passwordAlertBox');
+        const currentPasswordInput = document.getElementById('current_password');
+        const newPasswordInput = document.getElementById('new_password');
+        const confirmInput = document.getElementById('new_password_confirmation');
+        const errCurrent = document.getElementById('err_current_password');
+        const errNew = document.getElementById('err_new_password');
+        const submitBtn = passwordForm.querySelector('button[type="submit"]');
+
+        function resetErrors() {
+            alertBox.classList.add('d-none');
+            alertBox.textContent = '';
+            [currentPasswordInput, newPasswordInput].forEach(el => el.classList.remove('is-invalid'));
+            errCurrent.textContent = '';
+            errNew.textContent = '';
         }
+
+        function showAlert(message) {
+            alertBox.textContent = message;
+            alertBox.classList.remove('d-none');
+        }
+
+        function showFieldError(input, feedbackEl, message) {
+            input.classList.add('is-invalid');
+            feedbackEl.textContent = message;
+        }
+
+        passwordForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            resetErrors();
+
+            // Validasi konfirmasi password di sisi client dulu
+            if (newPasswordInput.value.length < 8) {
+                showFieldError(newPasswordInput, errNew, 'Password baru minimal 8 karakter.');
+                showAlert('Password baru minimal 8 karakter.');
+                return;
+            }
+
+            if (newPasswordInput.value !== confirmInput.value) {
+                showFieldError(newPasswordInput, errNew, 'Konfirmasi password tidak sama.');
+                showAlert('Konfirmasi password baru tidak sama. Silakan periksa kembali.');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Menyimpan...';
+
+            fetch(passwordForm.action, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'Accept': 'application/json',
+                },
+                body: new FormData(passwordForm),
+            })
+            .then(async (response) => {
+                let data = {};
+                try {
+                    data = await response.json();
+                } catch (err) {
+                    data = {};
+                }
+
+                if (response.status === 422) {
+                    const errorsBag = data.errors || {};
+                    if (errorsBag.current_password) {
+                        showFieldError(currentPasswordInput, errCurrent, errorsBag.current_password[0]);
+                        showAlert(errorsBag.current_password[0]);
+                    } else if (errorsBag.new_password) {
+                        showFieldError(newPasswordInput, errNew, errorsBag.new_password[0]);
+                        showAlert(errorsBag.new_password[0]);
+                    } else {
+                        showAlert('Terjadi kesalahan, silakan periksa kembali input Anda.');
+                    }
+                    return;
+                }
+
+                if (!response.ok) {
+                    showAlert('Terjadi kesalahan pada server. Silakan coba lagi.');
+                    return;
+                }
+
+                // ---- Sukses ----
+                const modalEl = document.getElementById('changePasswordModal');
+                if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.hide();
+                }
+                passwordForm.reset();
+                resetErrors();
+
+                const container = document.querySelector('.profile-page');
+                const successAlert = document.createElement('div');
+                successAlert.className = 'alert alert-success alert-dismissible fade show mb-4';
+                successAlert.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i>' +
+                    (data.message || 'Password berhasil diperbarui.') +
+                    '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>';
+                container.prepend(successAlert);
+            })
+            .catch(function () {
+                showAlert('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
+            })
+            .finally(function () {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            });
+        });
     });
 </script>
 @endpush

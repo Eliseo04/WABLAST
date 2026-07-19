@@ -1,7 +1,7 @@
 @extends('layout.Index')
 @section('content')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-<title>WABLAST | Manajemen Kontak</title>
+<title>WAZAP | Manajemen Kontak</title>
 
 <style>
     /* Variabel Warna Tema WhatsApp */

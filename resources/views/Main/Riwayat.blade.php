@@ -1,7 +1,7 @@
 @extends('layout.Index')
 @section('content')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-<title>WABLAST | Riwayat</title>
+<title>WAZAP | Riwayat</title>
 
 <style>
     .riwayat-shell { padding: 24px 0 40px; }

@@ -1,7 +1,7 @@
 @extends('layout.Index')
 @section('content')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
-<title>WABLAST | Dashboard</title>
+<title>WAZAP | Dashboard</title>
 
 <div class="container-fluid py-4">
 
@@ -76,63 +76,106 @@
     </div>
 
     {{-- ============ STAT CARDS ============ --}}
-    <div class="row g-3 mb-4">
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-circle bg-success bg-opacity-10 p-2 text-success">
-                            <i class="bi bi-people-fill fs-5"></i>
-                        </div>
-                    </div>
-                    <h3 class="mb-0 fw-bold" id="statTotalKontak">0</h3>
-                    <p class="text-muted small mb-0">Total Kontak</p>
-                </div>
-            </div>
-        </div>
+<style>
+    .stat-card {
+        border-radius: 16px;
+        padding: 1.25rem;
+        border: 1px solid #EEF1F0;
+        background-color: #fff;
+        height: 100%;
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
 
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-circle bg-primary bg-opacity-10 p-2 text-primary">
-                            <i class="bi bi-megaphone-fill fs-5"></i>
-                        </div>
-                    </div>
-                    <h3 class="mb-0 fw-bold" id="statTotalBroadcast">0</h3>
-                    <p class="text-muted small mb-0">Total Broadcast</p>
-                </div>
-            </div>
-        </div>
+    .stat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 22px rgba(17, 24, 21, 0.08);
+    }
 
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-circle bg-success bg-opacity-10 p-2 text-success">
-                            <i class="bi bi-check-circle-fill fs-5"></i>
-                        </div>
-                    </div>
-                    <h3 class="mb-0 fw-bold" id="statBerhasilHariIni">0</h3>
-                    <p class="text-muted small mb-0">Pesan Berhasil Hari Ini</p>
-                </div>
-            </div>
-        </div>
+    .stat-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 1.2rem;
+        margin-bottom: .9rem;
+    }
 
-        <div class="col-6 col-lg-3">
-            <div class="card border-0 shadow-sm rounded-4 h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-center justify-content-between mb-3">
-                        <div class="rounded-circle bg-danger bg-opacity-10 p-2 text-danger">
-                            <i class="bi bi-x-circle-fill fs-5"></i>
-                        </div>
-                    </div>
-                    <h3 class="mb-0 fw-bold" id="statGagalHariIni">0</h3>
-                    <p class="text-muted small mb-0">Pesan Gagal Hari Ini</p>
-                </div>
-            </div>
+    .stat-icon i {
+        color: inherit !important;
+    }
+
+    .stat-value {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: #212529;
+        line-height: 1.2;
+    }
+
+    .stat-label {
+        font-size: .82rem;
+        color: #6C757D;
+    }
+
+    .wa-stat-icon--green {
+        background-color: #E9FBEF !important;
+        color: #1DA851 !important;
+    }
+
+    .wa-stat-icon--blue {
+        background-color: #E7F1FF !important;
+        color: #2C6FE0 !important;
+    }
+
+    .wa-stat-icon--teal {
+        background-color: #E3F7F4 !important;
+        color: #075E54 !important;
+    }
+
+    .wa-stat-icon--red {
+        background-color: #FDEEEF !important;
+        color: #E23744 !important;
+    }
+
+    @media (max-width: 575.98px) {
+        .stat-value { font-size: 1.35rem; }
+    }
+</style>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon wa-stat-icon--blue"><i class="bi bi-people"></i></div>
+            <div class="stat-value" id="statTotalKontak">3.240</div>
+            <div class="stat-label">Total Kontak</div>
         </div>
     </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon wa-stat-icon--green"><i class="bi bi-megaphone-fill"></i></div>
+            <div class="stat-value" id="statTotalBroadcast">128</div>
+            <div class="stat-label">Total Broadcast</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon wa-stat-icon--teal"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="stat-value" id="statBerhasilHariIni">86</div>
+            <div class="stat-label">Pesan Berhasil Hari Ini</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon wa-stat-icon--red"><i class="bi bi-x-circle-fill"></i></div>
+            <div class="stat-value" id="statGagalHariIni">4</div>
+            <div class="stat-label">Pesan Gagal Hari Ini</div>
+        </div>
+    </div>
+</div>
 
     {{-- ============ QUICK ACTION ============ --}}
     <div class="row g-3 mb-4">
