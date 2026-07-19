@@ -31,9 +31,15 @@ Route::post('Logout', [LoginController::class, 'Logout'])->name('logout')->middl
 
 //MAIN
 Route::get('Index', [DashboardController::class,'Index']);
-Route::get('Kontak', [KontakController::class,'Kontak']);
 Route::get('Broadcast', [BroadcastController::class,'Broad']);
 Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
+
+// Kontak
+Route::get('Kontak', [KontakController::class,'Kontak']);
+Route::get('Kontak/data', [KontakController::class,'data'])->name('kontak.data');
+Route::post('Kontak', [KontakController::class,'store']);
+Route::put('Kontak/{contact}', [KontakController::class,'update']);
+Route::delete('Kontak/{contact}', [KontakController::class,'destroy']);
 
 //SETTINGS
 Route::get('Settings', [SettingController::class,'ATP']);

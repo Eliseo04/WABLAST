@@ -171,32 +171,15 @@
 </div>
 
 <script>
-    // DATA DUMMY LEBIH BANYAK & BERVARIASI
-    const initialContacts = [
-        { id: 1, name: 'Budi Santoso', wa: '+62 812 3456 7890' },
-        { id: 2, name: 'Dewi Lestari', wa: '+62 813 9876 5432' },
-        { id: 3, name: 'Arif Rahman', wa: '0814 1122 3344' },
-        { id: 4, name: 'Siti Aisyah', wa: '+62 815 2233 4455' },
-        { id: 5, name: 'Tono Pratama', wa: '0816 6677 8899' },
-        { id: 6, name: 'Rina Wulandari', wa: '+62 817 9999 0000' },
-        { id: 7, name: 'Ahmad Fauzi', wa: '0818 1234 5678' },
-        { id: 8, name: 'Cynthia Monica', wa: '+62 819 8765 4321' },
-        { id: 9, name: 'Deni Irawan', wa: '0821 1111 2222' },
-        { id: 10, name: 'Eka Saputra', wa: '+62 822 3333 4444' },
-        { id: 11, name: 'Fina Melati', wa: '0823 5555 6666' },
-        { id: 12, name: 'Gilang Ramadhan', wa: '+62 852 7777 8888' },
-    ];
-
-    let contacts = [...initialContacts];
+    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+    let contacts = [];
     let deleteId = null;
 
-    // Elements
     const tbody = document.getElementById('tbodyKontak');
     const totalKontak = document.getElementById('totalKontak');
     const searchInput = document.getElementById('searchKontak');
     const form = document.getElementById('formKontak');
-    
-    // Modals & Toast
+
     const hasBootstrap = typeof bootstrap !== 'undefined';
     const modalKontak = hasBootstrap ? new bootstrap.Modal(document.getElementById('modalKontak')) : null;
     const modalHapus = hasBootstrap ? new bootstrap.Modal(document.getElementById('modalHapus')) : null;
@@ -204,11 +187,12 @@
     const toast = hasBootstrap ? new bootstrap.Toast(toastEl, { delay: 3000 }) : null;
 
     function showBootstrapModal(modalInstance, elementId) {
-        if (modalInstance) {
-            modalInstance.show();
+    if (modalInstance) {
+        modalInstance.show();
         } else {
-            document.getElementById(elementId).classList.add('show');
-            document.getElementById(elementId).style.display = 'block';
+            const modal = document.getElementById(elementId);
+            modal.classList.add('show');
+            modal.style.display = 'block';
             document.body.classList.add('modal-open');
         }
     }
@@ -224,102 +208,65 @@
         }
     }
 
-    function attachFallbackModalClose(modalId) {
-        const modal = document.getElementById(modalId);
-        if (!modal) return;
-        modal.querySelectorAll('[data-bs-dismiss="modal"]').forEach(button => {
-            button.addEventListener('click', () => hideBootstrapModal(null, modalId));
-        });
-    }
-
-    if (!hasBootstrap) {
-        attachFallbackModalClose('modalKontak');
-        attachFallbackModalClose('modalHapus');
-    }
-
     function showToast(message, type = 'success') {
         const toastBody = document.getElementById('toastMessage');
         toastBody.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i> ${message}`;
         toastEl.className = `toast align-items-center border-0 shadow-lg rounded-4 text-bg-${type}`;
-        if (toast) {
-            toast.show();
-        } else {
-            toastEl.style.display = 'block';
-            setTimeout(() => toastEl.style.display = 'none', 3000);
-        }
+        if (toast) toast.show();
     }
 
-    // Fungsi Render Data
+    // Ambil data dari database
+    async function fetchContacts() {
+        const res = await fetch("{{ route('kontak.data') ?? url('Kontak/data') }}");
+        contacts = await res.json();
+        renderContacts();
+    }
+
     function renderContacts() {
         const keyword = searchInput.value.toLowerCase();
-        const filtered = contacts.filter(item => 
-            item.name.toLowerCase().includes(keyword) || 
-            item.wa.toLowerCase().includes(keyword)
+        const filtered = contacts.filter(item =>
+            item.name.toLowerCase().includes(keyword) ||
+            item.phone_number.toLowerCase().includes(keyword)
         );
 
         totalKontak.textContent = filtered.length;
 
         if (filtered.length === 0) {
             tbody.innerHTML = `
-                <tr>
-                    <td colspan="4">
-                        <div class="empty-state animate-row">
-                            <i class="bi bi-search"></i>
-                            <h6 class="fw-bold text-dark">Kontak tidak ditemukan</h6>
-                            <p class="small mb-0">Coba gunakan kata kunci pencarian yang lain.</p>
-                        </div>
-                    </td>
-                </tr>`;
+                <tr><td colspan="4">
+                    <div class="empty-state animate-row">
+                        <i class="bi bi-search"></i>
+                        <h6 class="fw-bold text-dark">Kontak tidak ditemukan</h6>
+                        <p class="small mb-0">Coba gunakan kata kunci pencarian yang lain.</p>
+                    </div>
+                </td></tr>`;
             return;
         }
 
         tbody.innerHTML = filtered.map((item, index) => {
-            // Membuat Inisial Nama (Misal: "Budi Santoso" -> "BS")
             const initials = item.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
             return `
             <tr class="animate-row border-bottom" style="animation-delay: ${index * 0.03}s;">
-                <td class="text-center">
-                    <input class="form-check-input" type="checkbox" value="${item.id}">
-                </td>
+                <td class="text-center"><input class="form-check-input" type="checkbox" value="${item.id}"></td>
                 <td>
                     <div class="d-flex align-items-center gap-3">
                         <div class="avatar-circle">${initials}</div>
-                        <div>
-                            <div class="fw-bold text-dark" style="font-size: 14px;">${item.name}</div>
-                        </div>
+                        <div><div class="fw-bold text-dark" style="font-size: 14px;">${item.name}</div></div>
                     </div>
                 </td>
                 <td>
                     <span class="text-muted" style="font-family: monospace; letter-spacing: 0.5px;">
-                        <i class="bi bi-whatsapp me-1 text-success opacity-75"></i>${item.wa}
+                        <i class="bi bi-whatsapp me-1 text-success opacity-75"></i>${item.phone_number}
                     </span>
                 </td>
                 <td class="text-end pe-4">
-                    <button class="btn btn-sm btn-light text-primary rounded-circle shadow-sm me-1" onclick="editContact(${item.id})" title="Edit Kontak">
-                        <i class="bi bi-pencil-fill"></i>
-                    </button>
-                    <button class="btn btn-sm btn-light text-danger rounded-circle shadow-sm" onclick="askDelete(${item.id})" title="Hapus Kontak">
-                        <i class="bi bi-trash-fill"></i>
-                    </button>
+                    <button class="btn btn-sm btn-light text-primary rounded-circle shadow-sm me-1" onclick="editContact(${item.id})"><i class="bi bi-pencil-fill"></i></button>
+                    <button class="btn btn-sm btn-light text-danger rounded-circle shadow-sm" onclick="askDelete(${item.id})"><i class="bi bi-trash-fill"></i></button>
                 </td>
-            </tr>
-        `}).join('');
+            </tr>`;
+        }).join('');
     }
 
-    // Menampilkan Toast Notifikasi
-    function showToast(message, type = 'success') {
-        const toastBody = document.getElementById('toastMessage');
-        toastBody.innerHTML = `<i class="bi bi-check-circle-fill me-2"></i> ${message}`;
-        
-        toastEl.className = `toast align-items-center border-0 shadow-lg rounded-4 text-bg-${type}`;
-        if(type === 'danger') {
-            toastBody.innerHTML = `<i class="bi bi-trash-fill me-2"></i> ${message}`;
-        }
-        
-        toast.show();
-    }
-
-    // Buka Modal Tambah
     function openAddModal() {
         form.reset();
         document.getElementById('kontakId').value = '';
@@ -328,72 +275,76 @@
         showBootstrapModal(modalKontak, 'modalKontak');
     }
 
-    // Buka Modal Edit
     function editContact(id) {
         const item = contacts.find(c => c.id === id);
         if (!item) return;
-
         document.getElementById('kontakId').value = item.id;
         document.getElementById('namaKontak').value = item.name;
-        document.getElementById('waKontak').value = item.wa;
-
+        document.getElementById('waKontak').value = item.phone_number;
         document.getElementById('modalKontakLabel').textContent = 'Edit Data Kontak';
         document.getElementById('btnSimpan').innerHTML = '<i class="bi bi-pencil-square me-2"></i>Update Data';
         showBootstrapModal(modalKontak, 'modalKontak');
     }
 
-    // Konfirmasi Hapus
     function askDelete(id) {
         deleteId = id;
         showBootstrapModal(modalHapus, 'modalHapus');
     }
 
-    // Submit Form (Tambah / Edit)
-    form.addEventListener('submit', function (e) {
+    // Submit Tambah / Edit -> kirim ke server
+    form.addEventListener('submit', async function (e) {
         e.preventDefault();
-        const id = Number(document.getElementById('kontakId').value);
+        const id = document.getElementById('kontakId').value;
         const name = document.getElementById('namaKontak').value.trim();
-        const wa = document.getElementById('waKontak').value.trim();
+        const phone_number = document.getElementById('waKontak').value.trim();
 
-        if (!name || !wa) return;
+        if (!name || !phone_number) return;
 
-        if (id) {
-            // Mode Edit
-            contacts = contacts.map(item => item.id === id ? { ...item, name, wa } : item);
-            showToast(`Kontak <b>${name}</b> berhasil diperbarui!`, 'success');
-        } else {
-            // Mode Tambah
-            contacts.unshift({ id: Date.now(), name, wa }); // Unshift agar masuk di urutan teratas tabel
-            showToast(`Kontak <b>${name}</b> berhasil ditambahkan!`, 'success');
+        const url = id ? `Kontak/${id}` : 'Kontak';
+        const method = id ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+            method,
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: JSON.stringify({ name, phone_number }),
+        });
+
+        if (!res.ok) {
+            showToast('Gagal menyimpan data, cek kembali isian.', 'danger');
+            return;
         }
 
+        showToast(id ? `Kontak <b>${name}</b> berhasil diperbarui!` : `Kontak <b>${name}</b> berhasil ditambahkan!`);
         hideBootstrapModal(modalKontak, 'modalKontak');
-        renderContacts();
+        fetchContacts();
     });
 
-    // Proses Hapus
-    document.getElementById('confirmDelete').addEventListener('click', function () {
-        if (deleteId !== null) {
-            const itemToDelete = contacts.find(c => c.id === deleteId);
-            contacts = contacts.filter(item => item.id !== deleteId);
-            
-            hideBootstrapModal(modalHapus, 'modalHapus');
-            renderContacts();
-            showToast(`Kontak <b>${itemToDelete.name}</b> telah dihapus.`, 'danger');
-            deleteId = null;
-        }
+    // Hapus -> kirim DELETE ke server
+    document.getElementById('confirmDelete').addEventListener('click', async function () {
+        if (deleteId === null) return;
+        const itemToDelete = contacts.find(c => c.id === deleteId);
+
+        await fetch(`Kontak/${deleteId}`, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': csrfToken },
+        });
+
+        hideBootstrapModal(modalHapus, 'modalHapus');
+        showToast(`Kontak <b>${itemToDelete.name}</b> telah dihapus.`, 'danger');
+        deleteId = null;
+        fetchContacts();
     });
 
-    // Fitur Search
     searchInput.addEventListener('input', renderContacts);
-    
-    // Fitur Check All (Hanya UI)
-    document.getElementById('checkAll').addEventListener('change', function(e) {
-        const checkboxes = tbody.querySelectorAll('.form-check-input');
-        checkboxes.forEach(cb => cb.checked = e.target.checked);
+
+    document.getElementById('checkAll').addEventListener('change', function (e) {
+        tbody.querySelectorAll('.form-check-input').forEach(cb => cb.checked = e.target.checked);
     });
 
-    // Inisialisasi awal
-    renderContacts();
+    // Ambil data pertama kali halaman dibuka
+    fetchContacts();
 </script>
 @endsection
