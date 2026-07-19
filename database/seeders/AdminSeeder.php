@@ -12,10 +12,12 @@ class AdminSeeder extends Seeder
     {
         Admin::updateOrCreate(
             ['username' => 'admin'],
-            ['name' => ('Administrator')],
-            ['email' => ('admin@wazap.com')],
-            ['phone' => ('081234567890')],
-            ['password' => Hash::make('admin123')]
+            [
+                'name' => 'Administrator',
+                'email' => 'admin@wazap.com',
+                'phone' => '081234567890',
+                'password' => Hash::make('admin123'),
+            ]
         );
     }
 }
