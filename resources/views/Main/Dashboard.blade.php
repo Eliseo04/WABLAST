@@ -1,6 +1,7 @@
 @extends('layout.Index')
 @section('content')
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
 <title>WAZAP | Dashboard</title>
 
 <div class="container-fluid py-4">
@@ -297,40 +298,14 @@
 
 <script>
     // ==============================
-    // DUMMY DATA (ganti dengan data dari controller / API)
+    // DATA ASLI DARI CONTROLLER
     // ==============================
-    const isConnected = true; // ganti sesuai status koneksi Evolution API
-
-    // Informasi akun WhatsApp yang sedang login (dari Evolution API)
-    const waAccount = {
-        nomor: '+62 812-3456-789',
-        nama: 'Toko Maju Jaya'
-    };
-
-    // Informasi perangkat yang terhubung (dari Evolution API)
-    const deviceInfo = {
-        namaDevice: 'Toko Maju Jaya - Device 1',
-        nomor: '+62 812-3456-789',
-        status: 'Online',
-        lastConnected: 'Hari ini, 07:45 WIB'
-    };
-
-    const stats = {
-        totalKontak: 1284,
-        totalBroadcast: 47,
-        berhasilHariIni: 298,
-        gagalHariIni: 14
-    };
-
-    const recentActivity = [
-        { nama: 'Promo Akhir Bulan', penerima: 450, status: 'Selesai', waktu: 'Hari ini, 09:12' },
-        { nama: 'Reminder Pembayaran', penerima: 120, status: 'Selesai', waktu: 'Hari ini, 08:00' },
-        { nama: 'Info Maintenance Sistem', penerima: 980, status: 'Sebagian Gagal', waktu: 'Kemarin, 20:45' },
-        { nama: 'Broadcast Testimoni', penerima: 75, status: 'Selesai', waktu: 'Kemarin, 14:30' },
-        { nama: 'Promo Flash Sale', penerima: 640, status: 'Diproses', waktu: '15 Jul 2026, 10:05' }
-    ];
-
-    const deliverySummary = { berhasil: 82, pending: 10, gagal: 8 };
+    const isConnected = @json($isConnected);
+    const waAccount = @json($waAccount);
+    const deviceInfo = @json($deviceInfo);
+    const stats = @json($stats);
+    const recentActivity = @json($recentActivity);
+    const deliverySummary = @json($deliverySummary);
 
     // ==============================
     // RENDER: Tanggal Hari Ini
@@ -359,12 +334,10 @@
         koneksiBadge.textContent = 'Connected';
         koneksiDesc.textContent = 'Perangkat WhatsApp Business aktif dan siap mengirim pesan.';
 
-        // Tampilkan nomor & nama profil WhatsApp yang sedang login
         koneksiNomor.textContent = waAccount.nomor;
         koneksiNama.textContent = waAccount.nama;
         koneksiInfo.classList.remove('d-none');
 
-        // Tampilkan card Informasi Perangkat
         document.getElementById('devNama').textContent = deviceInfo.namaDevice;
         document.getElementById('devNomor').textContent = deviceInfo.nomor;
         document.getElementById('devStatus').textContent = deviceInfo.status;
@@ -377,7 +350,6 @@
         koneksiBadge.textContent = 'Disconnected';
         koneksiDesc.textContent = 'Perangkat belum terhubung. Scan QR untuk mulai mengirim pesan.';
         btnKoneksiAction.classList.remove('d-none');
-        // Nomor, nama, dan info perangkat tidak ditampilkan karena belum Connected
     }
 
     // ==============================
@@ -395,7 +367,8 @@
         const map = {
             'Selesai': 'bg-success bg-opacity-10 text-success',
             'Diproses': 'bg-warning bg-opacity-10 text-warning',
-            'Sebagian Gagal': 'bg-danger bg-opacity-10 text-danger'
+            'Sebagian Gagal': 'bg-danger bg-opacity-10 text-danger',
+            'Dihentikan': 'bg-secondary bg-opacity-10 text-secondary'
         };
         return map[status] || 'bg-secondary bg-opacity-10 text-secondary';
     }
@@ -408,7 +381,7 @@
                 Belum ada aktivitas broadcast.
             </div>`;
     } else {
-        listAktivitas.innerHTML = recentActivity.slice(0, 5).map(item => `
+        listAktivitas.innerHTML = recentActivity.map(item => `
             <div class="d-flex align-items-center justify-content-between p-3 rounded-3" style="background:#f8f9fa;">
                 <div class="d-flex align-items-center gap-3">
                     <div class="rounded-circle bg-success bg-opacity-10 text-success p-2">
