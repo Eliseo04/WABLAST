@@ -6,12 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Contact extends Model
 {
+    // Disesuaikan dengan kolom asli tabel `contacts`: hanya name & phone_number
     protected $fillable = [
         'name',
         'phone_number',
-        'email',
-        'tag',
-        'notes',
     ];
 
     public function broadcastMessages()

@@ -40,6 +40,11 @@ Route::get('Riwayat', [RiwayatController::class,'Riwayat'])->name('riwayat');
 // Route::get('Settings', [SettingController::class,'ATP']);
 
 Route::middleware('auth:admin')->group(function () {
+    Route::get('Index', [DashboardController::class,'Index']);
+    Route::get('Kontak', [KontakController::class,'Kontak']);
+    Route::get('Broadcast', [BroadcastController::class,'Broad']);
+    Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
+    Route::get('Settings', [SettingController::class,'ATP']);
     Route::get('Profile', [ProfileController::class, 'Profile'])->name('profile');
     Route::put('Profile', [ProfileController::class, 'Update'])->name('profile.update');
     Route::put('Profile/Password', [ProfileController::class, 'ChangePassword'])->name('profile.password');
