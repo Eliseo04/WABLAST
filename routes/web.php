@@ -30,10 +30,11 @@ Route::post('Login', [LoginController::class, 'Authenticate'])->name('login.auth
 Route::post('Logout', [LoginController::class, 'Logout'])->name('logout')->middleware('auth:admin');
 
 //MAIN
-Route::get('Index', [DashboardController::class,'Index']);
-Route::get('Kontak', [KontakController::class,'Kontak']);
-Route::get('Broadcast', [BroadcastController::class,'Broad']);
-Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
+// MAIN
+Route::get('Index', [DashboardController::class,'Index'])->name('dashboard');
+Route::get('Kontak', [KontakController::class,'Kontak'])->name('kontak');
+Route::get('Broadcast', [BroadcastController::class,'Broad'])->name('broadcast');
+Route::get('Riwayat', [RiwayatController::class,'Riwayat'])->name('riwayat');
 
 // //SETTINGS
 // Route::get('Settings', [SettingController::class,'ATP']);

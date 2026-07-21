@@ -44,7 +44,7 @@
                     </div>
                 </div>
             </div>
-            <a href="{{ url('/pengaturan') }}" class="btn btn-success rounded-pill px-4 d-none" id="btnKoneksiAction">
+            <a href="{{ url('/Settings') }}" class="btn btn-success rounded-pill px-4 d-none" id="btnKoneksiAction">
                 <i class="bi bi-qr-code-scan me-2"></i>Scan QR Sekarang
             </a>
         </div>
@@ -180,7 +180,7 @@
     {{-- ============ QUICK ACTION ============ --}}
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <a href="{{ url('/broadcast') }}" class="text-decoration-none">
+            <a href="{{ url('/Broadcast') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 h-100 quick-action-card">
                     <div class="card-body p-4 d-flex align-items-center gap-3">
                         <div class="rounded-circle bg-success text-white p-3">
@@ -195,7 +195,7 @@
             </a>
         </div>
         <div class="col-md-4">
-            <a href="{{ url('/kontak') }}" class="text-decoration-none">
+            <a href="{{ url('/Kontak') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 h-100 quick-action-card">
                     <div class="card-body p-4 d-flex align-items-center gap-3">
                         <div class="rounded-circle bg-primary text-white p-3">
@@ -210,7 +210,7 @@
             </a>
         </div>
         <div class="col-md-4">
-            <a href="{{ url('/pengaturan') }}" class="text-decoration-none">
+            <a href="{{ url('/Settings') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 h-100 quick-action-card">
                     <div class="card-body p-4 d-flex align-items-center gap-3">
                         <div class="rounded-circle bg-dark text-white p-3">
@@ -233,7 +233,7 @@
                 <div class="card-body p-4">
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <h6 class="mb-0">Aktivitas Broadcast Terakhir</h6>
-                        <a href="{{ url('/riwayat') }}" class="small text-success text-decoration-none fw-semibold">
+                        <a href="{{ url('/Riwayat') }}" class="small text-success text-decoration-none fw-semibold">
                             Lihat semua <i class="bi bi-arrow-right"></i>
                         </a>
                     </div>
