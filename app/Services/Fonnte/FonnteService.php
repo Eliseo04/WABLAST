@@ -1,0 +1,238 @@
+<?php
+
+namespace App\Services\Fonnte;
+
+use App\Exceptions\FonnteApiException;
+use App\Models\WaSession;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+class FonnteService
+{
+    protected string $baseUrl;
+    protected int $timeout;
+
+    public function __construct()
+    {
+        $this->baseUrl = config('fonnte.base_url');
+        $this->timeout = (int) config('fonnte.timeout');
+    }
+
+    /**
+     * Generate QR untuk discan. Endpoint: POST /qr
+     * Response asli Fonnte: { status, connected, url (base64 PNG), code, message }
+     *
+     * @throws FonnteApiException
+     */
+    public function generateQr(WaSession $session): array
+    {
+        $this->ensureHasToken($session);
+
+        try {
+            $response = Http::timeout($this->timeout)
+                ->withHeaders(['Authorization' => $session->device_token])
+                ->post("{$this->baseUrl}/qr");
+
+            $this->logActivity('generate_qr', $session, $response);
+
+            if (! $response->successful()) {
+                throw new FonnteApiException(
+                    'Gagal menghasilkan QR dari Fonnte.',
+                    ['status' => $response->status(), 'body' => $response->body()]
+                );
+            }
+
+            $data = $response->json();
+
+            if (($data['status'] ?? false) !== true) {
+                throw new FonnteApiException(
+                    $data['reason'] ?? $data['message'] ?? 'Fonnte menolak permintaan QR.',
+                    $data
+                );
+            }
+
+            // Edge case: ternyata sudah connected saat QR diminta
+            if (($data['connected'] ?? false) === true) {
+                $session->update(['connection_status' => 'connected', 'last_checked_at' => now()]);
+            } else {
+                $session->update(['connection_status' => 'waiting_scan', 'last_checked_at' => now()]);
+            }
+
+            return $data;
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $this->logError('generate_qr', $session, $e);
+            throw new FonnteApiException('Tidak dapat terhubung ke server Fonnte.', [], $e);
+        }
+    }
+
+    /**
+     * Cek status device. Endpoint: POST /device
+     * Response asli Fonnte: { status, device, device_status, name, package, expired, quota, ... }
+     *
+     * PENTING: field "status" di response ini adalah status SUKSES REQUEST,
+     * bukan status koneksi WhatsApp. Status koneksi ada di "device_status".
+     *
+     * @throws FonnteApiException
+     */
+    public function checkDeviceStatus(WaSession $session): array
+    {
+        if (empty($session->device_token)) {
+            return ['device_status' => 'disconnect'];
+        }
+
+        try {
+            $response = Http::timeout($this->timeout)
+                ->withHeaders(['Authorization' => $session->device_token])
+                ->post("{$this->baseUrl}/device");
+
+            $this->logActivity('check_status', $session, $response);
+
+            if (! $response->successful()) {
+                throw new FonnteApiException(
+                    'Gagal mengambil status device dari Fonnte.',
+                    ['status' => $response->status(), 'body' => $response->body()]
+                );
+            }
+
+            $data = $response->json();
+
+            if (($data['status'] ?? false) !== true) {
+                throw new FonnteApiException(
+                    $data['reason'] ?? 'Token tidak valid atau device tidak ditemukan.',
+                    $data
+                );
+            }
+
+            $this->syncSessionFromFonnte($session, $data);
+
+            return $data;
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $this->logError('check_status', $session, $e);
+            throw new FonnteApiException('Tidak dapat terhubung ke server Fonnte.', [], $e);
+        }
+    }
+
+    /**
+ * Putuskan koneksi device. Endpoint: POST /disconnect
+ * Response asli Fonnte: { detail: "device disconnected", status: true }
+ *
+ * @throws FonnteApiException
+ */
+    public function disconnectDevice(WaSession $session): bool
+    {
+        if (empty($session->device_token)) {
+            $session->update([
+                'connection_status' => 'disconnected',
+                'phone_number' => null,
+                'business_name' => null,
+                'device_name' => null,
+            ]);
+            return true;
+        }
+
+        try {
+            $response = Http::timeout($this->timeout)
+                ->withHeaders(['Authorization' => $session->device_token])
+                ->post("{$this->baseUrl}/disconnect");
+
+            $this->logActivity('disconnect', $session, $response);
+
+            if (! $response->successful()) {
+                throw new FonnteApiException(
+                    'Gagal memutuskan koneksi device di Fonnte.',
+                    ['status' => $response->status(), 'body' => $response->body()]
+                );
+            }
+
+            $data = $response->json();
+
+            if (($data['status'] ?? false) !== true) {
+                throw new FonnteApiException(
+                    $data['reason'] ?? 'Fonnte menolak permintaan disconnect.',
+                    $data
+                );
+            }
+
+            $session->update([
+                'connection_status' => 'disconnected',
+                'phone_number' => null,
+                'business_name' => null,
+                'device_name' => null,
+                'last_checked_at' => now(),
+            ]);
+
+            // Token TIDAK dihapus — device_token adalah token permanen dari
+            // dashboard Fonnte, bukan token sesi. Disconnect hanya memutus
+            // koneksi WhatsApp, bukan mencabut akses token API.
+            $session->admin?->update(['phone' => null]);
+
+            return true;
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $this->logError('disconnect', $session, $e);
+            throw new FonnteApiException('Tidak dapat terhubung ke server Fonnte.', [], $e);
+        }
+    }
+
+    /**
+     * Sinkronkan hasil /device ke WaSession + Admin.phone.
+     *
+     * Catatan desain: jika device_status BUKAN "connect", kita TIDAK
+     * langsung menimpa status jadi "disconnected" apabila status saat ini
+     * adalah "waiting_scan" — supaya polling di frontend (yang berjalan
+     * selama QR ditampilkan) tidak berhenti prematur hanya karena user
+     * belum sempat scan. Status baru benar-benar jadi "disconnected" saat
+     * admin menekan Disconnect, atau saat sesi polling di frontend timeout.
+     */
+    protected function syncSessionFromFonnte(WaSession $session, array $data): void
+    {
+        $isConnected = ($data['device_status'] ?? 'disconnect') === 'connect';
+
+        if ($isConnected) {
+            $session->update([
+                'connection_status' => 'connected',
+                'phone_number'      => $data['device'] ?? $session->phone_number,
+                'business_name'     => $data['name'] ?? $session->business_name,
+                'last_connected_at' => now(),
+                'last_checked_at'   => now(),
+            ]);
+
+            if ($session->admin) {
+                $session->admin->update(['phone' => $session->phone_number]);
+            }
+            return;
+        }
+
+        $session->update([
+            'connection_status' => $session->connection_status === 'waiting_scan'
+                ? 'waiting_scan'
+                : 'disconnected',
+            'last_checked_at' => now(),
+        ]);
+    }
+
+    protected function ensureHasToken(WaSession $session): void
+    {
+        if (empty($session->device_token)) {
+            throw new FonnteApiException(
+                'Device token Fonnte belum diatur untuk akun ini. Silakan hubungi administrator.'
+            );
+        }
+    }
+
+    protected function logActivity(string $action, WaSession $session, $response): void
+    {
+        Log::channel('fonnte')->info("Fonnte action: {$action}", [
+            'admin_id'    => $session->admin_id,
+            'status_code' => $response->status(),
+            'response'    => $response->json() ?? $response->body(),
+        ]);
+    }
+
+    protected function logError(string $action, WaSession $session, \Throwable $e): void
+    {
+        Log::channel('fonnte')->error("Fonnte action failed: {$action}", [
+            'admin_id' => $session->admin_id,
+            'message'  => $e->getMessage(),
+        ]);
+    }
+}
