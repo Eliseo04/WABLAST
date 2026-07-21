@@ -113,6 +113,64 @@ class FonnteService
     }
 
     /**
+     * Kirim pesan WhatsApp ke satu nomor. Endpoint: POST /send
+     * Response asli Fonnte: { status, id, process, target, ... }
+     *
+     * PENTING: butuh device_token dari WaSession milik admin yang broadcast-nya
+     * sedang berjalan -- SATU device token = SATU nomor WA pengirim.
+     * Tanpa $session yang benar, Fonnte tidak tahu device mana yang harus
+     * dipakai untuk mengirim.
+     *
+     * Return array standar (bukan exception) supaya BroadcastController bisa
+     * langsung update status per-kontak (sent/failed) tanpa perlu try/catch
+     * di setiap pemanggilan -- konsisten dengan pola $result['success'] yang
+     * sudah dipakai di BroadcastController::sendNext().
+     */
+    public function send(WaSession $session, string $phoneNumber, string $message): array
+    {
+        try {
+            $this->ensureHasToken($session);
+        } catch (FonnteApiException $e) {
+            return ['success' => false, 'error' => $e->getMessage()];
+        }
+
+        try {
+            $response = Http::asForm()
+                ->timeout($this->timeout)
+                ->withHeaders(['Authorization' => $session->device_token])
+                ->post("{$this->baseUrl}/send", [
+                    'target'  => $phoneNumber,
+                    'message' => $message,
+                ]);
+
+            $this->logActivity('send_message', $session, $response);
+
+            $data = $response->json();
+
+            if (! $response->successful()) {
+                return [
+                    'success' => false,
+                    'error'   => 'Gagal mengirim pesan ke Fonnte (HTTP ' . $response->status() . ').',
+                ];
+            }
+
+            // Fonnte kadang balikin status=false meski HTTP 200, misal
+            // device disconnect atau nomor invalid.
+            if (($data['status'] ?? false) !== true) {
+                return [
+                    'success' => false,
+                    'error'   => $data['reason'] ?? $data['message'] ?? 'Fonnte menolak pesan (nomor tidak valid / device terputus).',
+                ];
+            }
+
+            return ['success' => true, 'error' => null];
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            $this->logError('send_message', $session, $e);
+            return ['success' => false, 'error' => 'Tidak dapat terhubung ke server Fonnte.'];
+        }
+    }
+
+    /**
  * Putuskan koneksi device. Endpoint: POST /disconnect
  * Response asli Fonnte: { detail: "device disconnected", status: true }
  *

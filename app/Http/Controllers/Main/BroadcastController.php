@@ -33,6 +33,31 @@ class BroadcastController extends Controller
         return session('admin_id') ?? Admin::query()->value('id') ?? 1;
     }
 
+    /**
+     * Ambil WaSession (device Fonnte) milik admin pemilik broadcast.
+     *
+     * PENTING: sesuaikan nama relasi di bawah ini ("waSession") dengan
+     * relasi yang benar-benar ada di model Admin kamu. Kalau relasinya
+     * bernama beda (mis. "fonnteSession", "waDevice"), tinggal ganti
+     * di satu tempat ini saja.
+     *
+     * @throws \RuntimeException jika admin belum punya WaSession sama sekali
+     */
+    protected function resolveWaSession(Broadcast $broadcast): \App\Models\WaSession
+    {
+        $admin = $broadcast->admin ?? Admin::find($broadcast->admin_id);
+
+        $session = $admin?->waSession; // <-- sesuaikan nama relasi di sini bila perlu
+
+        if (! $session) {
+            throw new \RuntimeException(
+                'Belum ada WhatsApp device yang terhubung untuk admin ini. Silakan connect device di halaman WhatsApp Session.'
+            );
+        }
+
+        return $session;
+    }
+
     // GET /broadcast/list -> isi tabel riwayat + stat card
     public function list()
     {
@@ -191,7 +216,39 @@ class BroadcastController extends Controller
         }
 
         $contact = $next->contact;
-        $result = $this->wa->send($contact->phone_number, $broadcast->message);
+
+        // Ambil WaSession (device Fonnte) milik admin pemilik broadcast ini.
+        // Tanpa ini, FonnteService::send() tidak tahu token/device mana
+        // yang harus dipakai untuk mengirim -- inilah akar masalah kenapa
+        // pesan sebelumnya tidak pernah benar-benar terkirim.
+        try {
+            $waSession = $this->resolveWaSession($broadcast);
+        } catch (\RuntimeException $e) {
+            // Device belum connect -> hentikan broadcast, jangan retry tanpa henti,
+            // dan tandai pesan yang sedang diproses sebagai failed supaya
+            // progress bar tidak nyangkut diam di 0% tanpa penjelasan.
+            $next->update([
+                'status'        => 'failed',
+                'sent_at'       => now(),
+                'error_message' => $e->getMessage(),
+            ]);
+
+            $broadcast->update(['status' => 'failed']);
+
+            return response()->json([
+                'done'      => true,
+                'contact'   => [
+                    'id'     => $contact->id,
+                    'name'   => $contact->name,
+                    'wa'     => $contact->phone_number,
+                    'status' => 'Gagal',
+                    'error'  => $e->getMessage(),
+                ],
+                'broadcast' => $broadcast->fresh()->toSummaryArray(),
+            ]);
+        }
+
+        $result = $this->wa->send($waSession, $contact->phone_number, $broadcast->message);
 
         $next->update([
             'status'        => $result['success'] ? 'sent' : 'failed',

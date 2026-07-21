@@ -459,6 +459,7 @@
     let activeBroadcastId = null;
     let pendingStopId = null;
     let pendingDeleteId = null;
+    const activeSendLoops = new Set();
 
     // State khusus modal pilih kontak (per broadcast yang sedang dipilih)
     let pickingBroadcastId = null;
@@ -804,26 +805,35 @@
     });
 
     // Polling loop that calls server to send next message until done
-    async function sendNextLoop(broadcastId) {
-        try {
-            const b = broadcasts.find(x => x.id === broadcastId);
-            if (!b) return;
-            const delayMs = (b.delay || 30) * 100; // sped up for dev; change to 1000 for real
+    // Polling loop that calls server to send next message until done
+async function sendNextLoop(broadcastId) {
+    if (activeSendLoops.has(broadcastId)) return; // sudah jalan, jangan mulai lagi
+    activeSendLoops.add(broadcastId);
 
-            while (true) {
-                const res = await sendNextAPI(broadcastId);
-                if (res.done) {
-                    await fetchBroadcasts();
-                    showToast(`<b>Selesai!</b> "${res.broadcast.name || ''}".`, 'success');
-                    break;
-                }
-                // update local summary quickly
+    try {
+        const b = broadcasts.find(x => x.id === broadcastId);
+        if (!b) return;
+        const delayMs = (b.delay || 30) * 100; // sped up for dev; change to 1000 for real
+
+        while (true) {
+            const res = await sendNextAPI(broadcastId);
+            if (res.done) {
                 await fetchBroadcasts();
-                await new Promise(r => setTimeout(r, delayMs));
+                showToast(`<b>Selesai!</b> "${res.broadcast.name || ''}".`, 'success');
+                break;
             }
+            // kalau broadcast sudah dihentikan/dihapus dari state lokal, stop loop
+            const stillExists = broadcasts.find(x => x.id === broadcastId);
+            if (!stillExists || stillExists.status === 'Berhenti') break;
+
+            await fetchBroadcasts();
+            await new Promise(r => setTimeout(r, delayMs));
+        }
         } catch (err) {
             console.error('sendNextLoop', err);
             showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal mengirim pesan.', 'warning');
+        } finally {
+            activeSendLoops.delete(broadcastId); // BARU: lepas guard biar bisa di-resume lagi kalau perlu
         }
     }
 
@@ -1126,6 +1136,9 @@
         await fetchBroadcasts();
         // ensure UI shows something
         renderBroadcasts();
+         broadcasts
+            .filter(b => b.status === 'Running')
+            .forEach(b => sendNextLoop(b.id));
     })();
 </script>
 @endsection
