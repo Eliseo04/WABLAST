@@ -450,10 +450,6 @@
         { id: 1, name: 'Budi Santoso', wa: '+62 812 3456 7890' },
         { id: 2, name: 'Dewi Lestari', wa: '+62 813 9876 5432' },
         { id: 3, name: 'Arif Rahman', wa: '+62 814 1122 3344' },
-        { id: 4, name: 'Siti Aisyah', wa: '+62 815 2233 4455' },
-        { id: 5, name: 'Tono Pratama', wa: '+62 816 6677 8899' },
-        { id: 6, name: 'Rina Wulandari', wa: '+62 817 9999 0000' },
-        { id: 7, name: 'Ahmad Fauzi', wa: '+62 818 1234 5678' }
     ];
 
     let contacts = [...initialContacts];
@@ -463,6 +459,7 @@
     let activeBroadcastId = null;
     let pendingStopId = null;
     let pendingDeleteId = null;
+    const activeSendLoops = new Set();
 
     // State khusus modal pilih kontak (per broadcast yang sedang dipilih)
     let pickingBroadcastId = null;
@@ -487,6 +484,88 @@
     const modalContactSearch = document.getElementById('modalContactSearch');
     const pickBroadcastName = document.getElementById('pickBroadcastName');
     const pickBroadcastNameTitle = document.getElementById('pickBroadcastNameTitle');
+
+    // API helpers
+    const apiBase = '/broadcast';
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    async function apiFetchJson(url, opts = {}) {
+        opts.headers = Object.assign({ 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, opts.headers || {});
+        if (csrfToken && !opts.headers['X-CSRF-TOKEN']) opts.headers['X-CSRF-TOKEN'] = csrfToken;
+        const res = await fetch(url, opts);
+        if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`HTTP ${res.status}: ${text}`);
+        }
+        return res.json();
+    }
+
+    async function fetchContacts() {
+        try {
+            const data = await apiFetchJson(`${apiBase}/contacts`);
+            contacts = data.contacts.map(c => ({ id: c.id, name: c.name, wa: c.phone_number }));
+            modalTotalContacts.textContent = contacts.length;
+        } catch (err) {
+            console.error('fetchContacts', err);
+            showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal memuat kontak.', 'warning');
+        }
+    }
+
+    async function fetchBroadcasts() {
+        try {
+            const data = await apiFetchJson(`${apiBase}/list`);
+            // API returns broadcasts in the shape produced by Broadcast::toSummaryArray
+            broadcasts = data.broadcasts.map(b => ({
+                id: b.id,
+                name: b.name,
+                message: b.message,
+                delay: b.delay,
+                total: b.total || 0,
+                success: b.success || 0,
+                failed: b.failed || 0,
+                pending: b.pending || 0,
+                status: b.status || 'Draft',
+                details: []
+            }));
+            renderBroadcasts();
+        } catch (err) {
+            console.error('fetchBroadcasts', err);
+            showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal memuat broadcast.', 'warning');
+        }
+    }
+
+    async function createBroadcastAPI(payload) {
+        return apiFetchJson(apiBase + '/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+    }
+
+    async function updateBroadcastAPI(id, payload) {
+        return apiFetchJson(`${apiBase}/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+    }
+
+    // BARU: helper untuk menghapus broadcast lewat API (dulu tidak ada -> penyebab data tidak kehapus di DB)
+    async function deleteBroadcastAPI(id) {
+        return apiFetchJson(`${apiBase}/${id}`, { method: 'DELETE' });
+    }
+
+    async function attachContactsAPI(id, contactIds) {
+        return apiFetchJson(`${apiBase}/${id}/contacts`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contact_ids: contactIds }),
+        });
+    }
+
+    async function sendNextAPI(id) {
+        return apiFetchJson(`${apiBase}/${id}/send-next`, { method: 'POST' });
+    }
 
     // ================= Form Buat / Ubah Broadcast =================
     messageInput.addEventListener('input', () => { charCount.textContent = messageInput.value.length; });
@@ -543,8 +622,13 @@
         openModal('broadcastModal');
     }
 
+    // DIPERBAIKI: tombol submit di-disable selama proses berlangsung, supaya klik dobel/dobel-klik
+    // tidak mengirim request 2x (ini penyebab data broadcast tersimpan duplikat di database).
     broadcastForm.addEventListener('submit', event => {
         event.preventDefault();
+
+        const submitBtn = document.getElementById('broadcastSubmitBtn');
+        if (submitBtn.disabled) return; // sudah dalam proses, abaikan klik tambahan
 
         const nameInput = document.getElementById('broadcastName');
         const name = nameInput.value.trim();
@@ -564,32 +648,34 @@
             return;
         }
 
-        if (editingId) {
-            // Mode Ubah
-            const broadcast = broadcasts.find(b => b.id === Number(editingId));
-            if (broadcast) {
-                broadcast.name = name;
-                broadcast.message = message;
-                broadcast.delay = delayValue;
-            }
-            renderBroadcasts();
-            closeModal('broadcastModal');
-            showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${name}</b> berhasil diperbarui.`, 'success');
-        } else {
-            // Mode Tambah Baru
-            const broadcast = {
-                id: nextBroadcastId++,
-                name, message, delay: delayValue,
-                total: 0, success: 0, failed: 0, pending: 0,
-                status: 'Draft',
-                details: []
-            };
+        submitBtn.disabled = true;
+        const originalBtnHtml = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Menyimpan...';
 
-            broadcasts.unshift(broadcast);
-            renderBroadcasts();
-            closeModal('broadcastModal');
-            showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${name}</b> tersimpan. Silakan pilih kontak untuk mulai mengirim.`, 'success');
-        }
+        (async () => {
+            try {
+                if (editingId) {
+                    const res = await updateBroadcastAPI(Number(editingId), { name, message, delay: delayValue });
+                    showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${res.broadcast.name}</b> berhasil diperbarui.`, 'success');
+                } else {
+                    const res = await createBroadcastAPI({ name, message, delay: delayValue });
+                    showToast(`<i class="bi bi-check-circle-fill me-2"></i>Broadcast <b>${res.broadcast.name}</b> tersimpan. Silakan pilih kontak untuk mulai mengirim.`, 'success');
+                    // open contact picker for the newly created broadcast
+                    await fetchBroadcasts();
+                    const created = res.broadcast;
+                    openContactPickModal(created.id);
+                }
+                await fetchBroadcasts();
+                closeModal('broadcastModal');
+            } catch (err) {
+                console.error('save broadcast', err);
+                showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal menyimpan broadcast.', 'warning');
+            } finally {
+                // selalu kembalikan tombol ke kondisi semula, sukses maupun gagal
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHtml;
+            }
+        })();
     });
 
     // ================= Modal Pilih / Tambah Kontak =================
@@ -692,56 +778,64 @@
             showToast('<i class="bi bi-exclamation-circle-fill me-2"></i>Pilih minimal 1 kontak tujuan!', 'warning');
             return;
         }
+        (async () => {
+            const broadcast = broadcasts.find(b => b.id === pickingBroadcastId);
+            if (!broadcast) return;
 
-        const broadcast = broadcasts.find(b => b.id === pickingBroadcastId);
-        if (!broadcast) return;
+            const contactsToSend = contacts.filter(c => modalSelectedContacts.has(c.id));
+            const contactIds = contactsToSend.map(c => c.id);
 
-        const contactsToSend = contacts.filter(c => modalSelectedContacts.has(c.id));
-
-        if (broadcast.status === 'Draft') {
-            // Alur awal: pilih kontak lalu langsung mulai kirim
-            broadcast.details = contactsToSend.map(c => ({ ...c, status: 'Pending', error: null }));
-            broadcast.total = contactsToSend.length;
-            broadcast.pending = contactsToSend.length;
-            broadcast.success = 0;
-            broadcast.failed = 0;
-
-            closeModal('contactPickModal');
-            showToast(`<i class="bi bi-rocket-takeoff-fill me-2"></i>Broadcast <b>${broadcast.name}</b> mulai dikirim ke ${contactsToSend.length} nomor.`, 'success');
-
-            activeBroadcastId = broadcast.id;
-            startBroadcast(broadcast.id);
-            document.getElementById('detailCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        } else {
-            // Alur "Tambah Kontak": hanya tambahkan kontak baru yang belum ada di broadcast ini
-            const existingIds = new Set(broadcast.details.map(d => d.id));
-            const newContacts = contactsToSend.filter(c => !existingIds.has(c.id));
-
-            if (newContacts.length === 0) {
+            try {
+                const res = await attachContactsAPI(broadcast.id, contactIds);
+                // refresh list
+                await fetchBroadcasts();
                 closeModal('contactPickModal');
-                showToast('<i class="bi bi-info-circle-fill me-2"></i>Tidak ada kontak baru yang ditambahkan.', 'dark');
-                return;
+                showToast(`<i class="bi bi-person-plus-fill me-2"></i>${res.message}`, 'success');
+
+                // if server started sending, begin client-side polling of send-next
+                if (res.broadcast.status === 'Running' || res.broadcast.status === 'sending' || res.broadcast.status === 'Sending') {
+                    activeBroadcastId = broadcast.id;
+                    sendNextLoop(broadcast.id);
+                }
+            } catch (err) {
+                console.error('attach contacts', err);
+                showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal menambahkan kontak.', 'warning');
             }
-
-            const newDetails = newContacts.map(c => ({ ...c, status: 'Pending', error: null }));
-            broadcast.details = broadcast.details.concat(newDetails);
-            broadcast.total += newDetails.length;
-            broadcast.pending += newDetails.length;
-
-            closeModal('contactPickModal');
-            showToast(`<i class="bi bi-person-plus-fill me-2"></i>${newDetails.length} kontak baru ditambahkan ke <b>${broadcast.name}</b>.`, 'success');
-
-            // Lanjutkan pengiriman untuk kontak baru ini
-            if (broadcast.status !== 'Running') {
-                broadcast.status = 'Running';
-            }
-            activeBroadcastId = broadcast.id;
-            continueBroadcastLoop(broadcast.id);
-            if (activeBroadcastId === broadcast.id) showBroadcastDetail(broadcast.id);
-        }
-
-        renderBroadcasts();
+        })();
     });
+
+    // Polling loop that calls server to send next message until done
+    // Polling loop that calls server to send next message until done
+async function sendNextLoop(broadcastId) {
+    if (activeSendLoops.has(broadcastId)) return; // sudah jalan, jangan mulai lagi
+    activeSendLoops.add(broadcastId);
+
+    try {
+        const b = broadcasts.find(x => x.id === broadcastId);
+        if (!b) return;
+        const delayMs = (b.delay || 30) * 100; // sped up for dev; change to 1000 for real
+
+        while (true) {
+            const res = await sendNextAPI(broadcastId);
+            if (res.done) {
+                await fetchBroadcasts();
+                showToast(`<b>Selesai!</b> "${res.broadcast.name || ''}".`, 'success');
+                break;
+            }
+            // kalau broadcast sudah dihentikan/dihapus dari state lokal, stop loop
+            const stillExists = broadcasts.find(x => x.id === broadcastId);
+            if (!stillExists || stillExists.status === 'Berhenti') break;
+
+            await fetchBroadcasts();
+            await new Promise(r => setTimeout(r, delayMs));
+        }
+        } catch (err) {
+            console.error('sendNextLoop', err);
+            showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal mengirim pesan.', 'warning');
+        } finally {
+            activeSendLoops.delete(broadcastId); // BARU: lepas guard biar bisa di-resume lagi kalau perlu
+        }
+    }
 
     // ================= Filter Tabs =================
     document.querySelectorAll('#filterTabs button').forEach(btn => {
@@ -922,26 +1016,53 @@
         openModal('deleteBroadcastModal');
     }
 
+    // DIPERBAIKI: sebelumnya cuma menghapus dari array JS lokal (broadcasts.filter(...)),
+    // sehingga data terlihat hilang di tampilan tapi TIDAK PERNAH terhapus dari database.
+    // Sekarang benar-benar memanggil endpoint DELETE /broadcast/{id} ke server, baru refresh
+    // data dari server (fetchBroadcasts) supaya tampilan selalu sinkron dengan database.
     document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+        const deleteBtn = document.getElementById('confirmDeleteBtn');
+        if (deleteBtn.disabled) return; // cegah klik dobel
+
         const broadcast = broadcasts.find(b => b.id === pendingDeleteId);
-        if (broadcast) {
-            broadcasts = broadcasts.filter(b => b.id !== pendingDeleteId);
-            if (activeBroadcastId === pendingDeleteId) {
-                activeBroadcastId = null;
-                detailBroadcastName.textContent = 'Belum ada yang dipilih';
-                detailBroadcastName.className = 'badge bg-light text-dark border';
-                activeBroadcastDetails.innerHTML = `
-                    <div class="empty-state">
-                        <i class="bi bi-cursor"></i>
-                        <h6 class="fw-bold">Pilih Riwayat Broadcast</h6>
-                        <p class="mb-0">Klik tombol "Detail" pada tabel di atas untuk memantau status per kontak.</p>
-                    </div>`;
-            }
-            renderBroadcasts();
-            showToast(`<i class="bi bi-trash3-fill me-2"></i>Broadcast <b>${broadcast.name}</b> telah dihapus.`, 'dark');
+        if (!broadcast) {
+            closeModal('deleteBroadcastModal');
+            pendingDeleteId = null;
+            return;
         }
-        closeModal('deleteBroadcastModal');
-        pendingDeleteId = null;
+
+        deleteBtn.disabled = true;
+        const originalHtml = deleteBtn.innerHTML;
+        deleteBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Menghapus...';
+
+        (async () => {
+            try {
+                await deleteBroadcastAPI(pendingDeleteId);
+                await fetchBroadcasts(); // ambil ulang data terbaru dari server (bukan filter manual di JS)
+
+                if (activeBroadcastId === pendingDeleteId) {
+                    activeBroadcastId = null;
+                    detailBroadcastName.textContent = 'Belum ada yang dipilih';
+                    detailBroadcastName.className = 'badge bg-light text-dark border';
+                    activeBroadcastDetails.innerHTML = `
+                        <div class="empty-state">
+                            <i class="bi bi-cursor"></i>
+                            <h6 class="fw-bold">Pilih Riwayat Broadcast</h6>
+                            <p class="mb-0">Klik tombol "Detail" pada tabel di atas untuk memantau status per kontak.</p>
+                        </div>`;
+                }
+
+                showToast(`<i class="bi bi-trash3-fill me-2"></i>Broadcast <b>${broadcast.name}</b> telah dihapus.`, 'dark');
+            } catch (err) {
+                console.error('delete broadcast', err);
+                showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal menghapus broadcast dari server.', 'warning');
+            } finally {
+                deleteBtn.disabled = false;
+                deleteBtn.innerHTML = originalHtml;
+                closeModal('deleteBroadcastModal');
+                pendingDeleteId = null;
+            }
+        })();
     });
 
     // ================= Detail Broadcast =================
@@ -1009,7 +1130,15 @@
         `;
     }
 
-    // Init
-    renderBroadcasts();
+    // Init: load data from API then render
+    (async function initApp() {
+        await fetchContacts();
+        await fetchBroadcasts();
+        // ensure UI shows something
+        renderBroadcasts();
+         broadcasts
+            .filter(b => b.status === 'Running')
+            .forEach(b => sendNextLoop(b.id));
+    })();
 </script>
 @endsection

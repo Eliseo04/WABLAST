@@ -9,6 +9,7 @@ class Broadcast extends Model
     protected $fillable = [
         'admin_id',
         'title',
+        'delay_seconds',
         'message',
         'delay',
         'status',
@@ -42,7 +43,7 @@ class Broadcast extends Model
     }
 
     public function broadcastMessages()
-    {
+    {  
         return $this->hasMany(BroadcastMessage::class, 'broadcast_id');
     }
 
@@ -53,29 +54,35 @@ class Broadcast extends Model
                      ->withTimestamps();
     }
 
-    public function getStatusLabelAttribute(): string
-    {
-        return self::STATUS_LABELS[$this->status] ?? ucfirst($this->status);
-    }
-
-    // Ringkasan jumlah per status, dipakai buat progress bar & stat card
+    /**
+     * Return a summarized array representation used by controllers / API.
+     * Keeps keys compatible with the frontend summary consumer.
+     */
     public function toSummaryArray(): array
     {
-        $total   = $this->broadcastMessages()->count();
+        $total = $this->broadcastMessages()->count();
         $success = $this->broadcastMessages()->where('status', 'sent')->count();
-        $failed  = $this->broadcastMessages()->where('status', 'failed')->count();
+        $failed = $this->broadcastMessages()->where('status', 'failed')->count();
         $pending = $this->broadcastMessages()->where('status', 'pending')->count();
+
+        $statusMap = [
+            'draft'   => 'Draft',
+            'sending' => 'Running',
+            'sent'    => 'Selesai',
+            'stopped' => 'Berhenti',
+            'failed'  => 'Gagal',
+        ];
 
         return [
             'id'      => $this->id,
             'name'    => $this->title,
             'message' => $this->message,
-            'delay'   => $this->delay,
-            'status'  => $this->status_label,
+            'delay'   => (int) ($this->delay_seconds ?? 30),
             'total'   => $total,
             'success' => $success,
             'failed'  => $failed,
             'pending' => $pending,
+            'status'  => $statusMap[$this->status] ?? ucfirst($this->status ?? 'draft'),
         ];
     }
 }

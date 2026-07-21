@@ -542,8 +542,8 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content" style="border-radius: var(--wa-radius); border:none;">
             <form action="{{ route('profile.update') }}" method="POST" enctype="multipart/form-data">
-                @csrf
-                @method('PUT')
+            @csrf
+            @method('PUT')
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title fw-bold" id="editProfileModalLabel">Edit Profile</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>

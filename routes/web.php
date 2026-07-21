@@ -64,4 +64,19 @@ Route::middleware('auth:admin')->group(function () {
         Route::get('check-status', [SettingController::class, 'checkStatus'])->name('check-status');
         Route::post('disconnect', [SettingController::class, 'disconnect'])->name('disconnect');
     });
+
+    //BROADCAST (API-like endpoints yang dipakai oleh JS di halaman Broadcast)
+    Route::prefix('broadcast')->name('broadcast.')->group(function () {
+        Route::get('list', [BroadcastController::class, 'list'])->name('list');
+        Route::get('contacts', [BroadcastController::class, 'contactOptions'])->name('contacts');
+
+        Route::post('/', [BroadcastController::class, 'store'])->name('store');
+        Route::put('{id}', [BroadcastController::class, 'update'])->name('update');
+        Route::delete('{id}', [BroadcastController::class, 'destroy'])->name('destroy');
+
+        Route::post('{id}/contacts', [BroadcastController::class, 'attachContacts'])->name('attach-contacts');
+        Route::post('{id}/send-next', [BroadcastController::class, 'sendNext'])->name('send-next');
+        Route::post('{id}/stop', [BroadcastController::class, 'stop'])->name('stop');
+        Route::get('{id}/detail', [BroadcastController::class, 'detail'])->name('detail');
+    });
 });
