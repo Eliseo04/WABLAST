@@ -415,7 +415,7 @@
                                 <div class="info-icon"><i class="bi bi-telephone"></i></div>
                                 <div>
                                     <div class="info-label">Nomor Telepon</div>
-                                    <div class="info-value">{{ $admin->phone ?? '+62 812-3456-7890' }}</div>
+                                    <div class="info-value">{{ $admin->phone ?? 'Belum terhubung' }}</div>
                                 </div>
                             </div>
                         </div>
@@ -425,7 +425,7 @@
                                 <div>
                                     <div class="info-label">Tanggal Akun Dibuat</div>
                                     <div class="info-value">{{ $admin->created_at ? $admin->created_at->translatedFormat('d F Y') : '-' }}</div>
-                                </div>
+                                </div> 
                             </div>
                         </div>
                         <div class="col">
