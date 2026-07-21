@@ -35,11 +35,20 @@ Route::get('Kontak', [KontakController::class,'Kontak']);
 Route::get('Broadcast', [BroadcastController::class,'Broad']);
 Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
 
-//SETTINGS
-Route::get('Settings', [SettingController::class,'ATP']);
+// //SETTINGS
+// Route::get('Settings', [SettingController::class,'ATP']);
 
 Route::middleware('auth:admin')->group(function () {
     Route::get('Profile', [ProfileController::class, 'Profile'])->name('profile');
     Route::put('Profile', [ProfileController::class, 'Update'])->name('profile.update');
     Route::put('Profile/Password', [ProfileController::class, 'ChangePassword'])->name('profile.password');
+
+    //SETTINGS
+    Route::prefix('Settings')->name('settings.')->group(function () {
+        Route::get('/', [SettingController::class, 'index'])->name('index');
+        Route::post('generate-qr', [SettingController::class, 'generateQr'])->name('generate-qr');
+        Route::post('refresh-qr', [SettingController::class, 'refreshQr'])->name('refresh-qr');
+        Route::get('check-status', [SettingController::class, 'checkStatus'])->name('check-status');
+        Route::post('disconnect', [SettingController::class, 'disconnect'])->name('disconnect');
+    });
 });

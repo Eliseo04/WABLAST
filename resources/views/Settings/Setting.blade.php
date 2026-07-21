@@ -124,6 +124,10 @@ href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.c
         color: #fff;
     }
 
+    .btn-wa:disabled {
+        opacity: 0.65;
+    }
+
     .qr-box {
         border: 2px dashed #d8d8d8;
         border-radius: 16px;
@@ -186,6 +190,11 @@ href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.c
         background-color: #FDECEC;
         color: #D9534F;
     }
+
+    .icon-action-btn:disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
 </style>
 
 <div class="container-fluid py-3">
@@ -194,9 +203,6 @@ href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.c
         <h4 class="fw-bold mb-1">Pengaturan</h4>
         <p class="text-muted mb-0" style="font-size:0.9rem;">Kelola koneksi WhatsApp Business Anda di sini.</p>
     </div>
-
-    {{-- Dummy variable, ganti dengan status asli dari controller --}}
-    @php $whatsappConnected = true; @endphp
 
     {{-- ================= SECTION 1: STATUS KONEKSI WHATSAPP ================= --}}
     <div class="card settings-card mb-4">
@@ -211,50 +217,49 @@ href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.c
                 </div>
             </div>
 
-            @if ($whatsappConnected)
-                <span class="wa-status-connected"><span class="dot"></span>Connected</span>
-            @else
-                <span class="wa-status-disconnected"><span class="dot"></span>Disconnected</span>
-            @endif
+            <span id="statusBadgeConnected" class="wa-status-connected {{ $whatsappConnected ? '' : 'd-none' }}">
+                <span class="dot"></span>Connected
+            </span>
+            <span id="statusBadgeDisconnected" class="wa-status-disconnected {{ $whatsappConnected ? 'd-none' : '' }}">
+                <span class="dot"></span>Disconnected
+            </span>
         </div>
 
         <div class="card-body">
-            @if ($whatsappConnected)
-                {{-- ======= STATE: CONNECTED ======= --}}
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="info-row">
-                            <span class="info-label"><i class="bi bi-telephone me-1"></i> Nomor WhatsApp</span>
-                            <span class="info-value">{{ $waNumber ?? '+62 812-3456-7890' }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-label"><i class="bi bi-shop me-1"></i> Nama WhatsApp Business</span>
-                            <span class="info-value">{{ $waBusinessName ?? 'Toko Maju Jaya' }}</span>
-                        </div>
+            {{-- ======= STATE: CONNECTED ======= --}}
+            <div id="connectedInfoBlock" class="row {{ $whatsappConnected ? '' : 'd-none' }}">
+                <div class="col-md-6">
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-telephone me-1"></i> Nomor WhatsApp</span>
+                        <span class="info-value" id="infoWaNumber">{{ $waNumber ?? '-' }}</span>
                     </div>
-                    <div class="col-md-6">
-                        <div class="info-row">
-                            <span class="info-label"><i class="bi bi-phone me-1"></i> Device Name</span>
-                            <span class="info-value">{{ $waDeviceName ?? 'Samsung Galaxy A54' }}</span>
-                        </div>
-                        <div class="info-row">
-                            <span class="info-label"><i class="bi bi-clock-history me-1"></i> Last Connected</span>
-                            <span class="info-value">{{ $waLastConnected ?? '18 Juli 2026, 09:42 WIB' }}</span>
-                        </div>
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-shop me-1"></i> Nama WhatsApp Business</span>
+                        <span class="info-value" id="infoWaBusinessName">{{ $waBusinessName ?? '-' }}</span>
                     </div>
                 </div>
-            @else
-                {{-- ======= STATE: DISCONNECTED ======= --}}
-                <div class="d-flex align-items-center gap-3">
-                    <div class="icon-box" style="background-color:#FDECEC; color:#D9534F;">
-                        <i class="bi bi-exclamation-triangle"></i>
+                <div class="col-md-6">
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-phone me-1"></i> Device Name</span>
+                        <span class="info-value" id="infoWaDeviceName">{{ $waDeviceName ?? '-' }}</span>
                     </div>
-                    <div>
-                        <p class="mb-0 fw-semibold" style="font-size:0.9rem;">Perangkat belum terhubung.</p>
-                        <p class="mb-0 text-muted" style="font-size:0.82rem;">Silakan scan QR pada bagian di bawah untuk menghubungkan WhatsApp.</p>
+                    <div class="info-row">
+                        <span class="info-label"><i class="bi bi-clock-history me-1"></i> Last Connected</span>
+                        <span class="info-value" id="infoWaLastConnected">{{ $waLastConnected ?? '-' }}</span>
                     </div>
                 </div>
-            @endif
+            </div>
+
+            {{-- ======= STATE: DISCONNECTED ======= --}}
+            <div id="disconnectedInfoBlock" class="d-flex align-items-center gap-3 {{ $whatsappConnected ? 'd-none' : '' }}">
+                <div class="icon-box" style="background-color:#FDECEC; color:#D9534F;">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+                <div>
+                    <p class="mb-0 fw-semibold" style="font-size:0.9rem;">Perangkat belum terhubung.</p>
+                    <p class="mb-0 text-muted" style="font-size:0.82rem;">Silakan scan QR pada bagian di bawah untuk menghubungkan WhatsApp.</p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -271,7 +276,6 @@ href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.c
                 </div>
             </div>
 
-            {{-- ======= MANAJEMEN DEVICE: ICON ACTIONS ======= --}}
             <div class="d-flex align-items-center gap-2">
                 <button type="button" class="icon-action-btn" id="btnScanUlang"
                         data-bs-toggle="tooltip" data-bs-placement="top" title="Scan Ulang QR">
@@ -289,70 +293,270 @@ href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.c
         </div>
 
         <div class="card-body">
-            @if (!$whatsappConnected)
-                {{-- ======= STATE: DISCONNECTED -> TAMPILKAN QR ======= --}}
-                <div class="qr-box">
-                    {{-- Dummy QR, ganti dengan QR base64 dari backend --}}
-                    <img id="qrImage"
-                         src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=dummy-qr-wablast"
-                         alt="QR WhatsApp" width="220" height="220">
+            {{-- ======= STATE: DISCONNECTED -> TAMPILKAN QR ======= --}}
+            <div id="qrBlock" class="qr-box {{ $whatsappConnected ? 'd-none' : '' }}">
+                <img id="qrImage"
+     src=""
+     alt="QR WhatsApp" width="220" height="220" class="d-none">
 
-                    <p class="text-muted mt-3 mb-3" style="font-size:0.85rem;">
-                        Silakan scan QR menggunakan WhatsApp Business agar perangkat terhubung.
-                    </p>
+                <p id="qrEmptyText" class="text-muted mb-0" style="font-size:0.85rem;">
+                    Klik tombol di bawah untuk menampilkan QR.
+                </p>
 
-                    <button type="button" class="btn btn-wa px-4" id="btnRefreshQr">
-                        <i class="bi bi-arrow-clockwise me-2"></i> Refresh QR
-                    </button>
+                <p class="text-muted mt-3 mb-3" style="font-size:0.85rem;">
+                    Silakan scan QR menggunakan WhatsApp Business agar perangkat terhubung.
+                </p>
+
+                <button type="button" class="btn btn-wa px-4" id="btnRefreshQr">
+                    <i class="bi bi-arrow-clockwise me-2"></i> <span id="btnRefreshQrText">Tampilkan / Refresh QR</span>
+                </button>
+            </div>
+
+            {{-- ======= STATE: CONNECTED -> SEMBUNYIKAN QR, TAMPILKAN ILUSTRASI SUKSES ======= --}}
+            <div id="successBlock" class="success-box {{ $whatsappConnected ? '' : 'd-none' }}">
+                <div class="success-circle">
+                    <i class="bi bi-check-circle-fill"></i>
                 </div>
-            @else
-                {{-- ======= STATE: CONNECTED -> SEMBUNYIKAN QR, TAMPILKAN ILUSTRASI SUKSES ======= --}}
-                <div class="success-box">
-                    <div class="success-circle">
-                        <i class="bi bi-check-circle-fill"></i>
-                    </div>
-                    <h6 class="fw-bold mb-1">Perangkat berhasil terhubung.</h6>
-                    <p class="text-muted mb-0" style="font-size:0.85rem;">
-                        WhatsApp Business Anda sudah aktif dan siap digunakan untuk mengirim broadcast.
-                    </p>
-                </div>
-            @endif
+                <h6 class="fw-bold mb-1">Perangkat berhasil terhubung.</h6>
+                <p class="text-muted mb-0" style="font-size:0.85rem;">
+                    WhatsApp Business Anda sudah aktif dan siap digunakan untuk mengirim broadcast.
+                </p>
+            </div>
+
+            {{-- ======= ERROR BOX (tersembunyi default) ======= --}}
+            <div id="fonnteErrorBox" class="alert alert-danger mt-3 d-none" role="alert"></div>
         </div>
     </div>
 
 </div>
 
 <script>
-    // Aktifkan tooltip Bootstrap untuk icon action button
+(function () {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+    const QR_POLLING_TIMEOUT_MS = {{ $qrPollingTimeout ?? 120 }} * 1000;
+    const POLL_INTERVAL_MS = 5000;
+
+    let pollTimer = null;
+    let pollDeadline = null;
+
+    const els = {
+        badgeConnected: document.getElementById('statusBadgeConnected'),
+        badgeDisconnected: document.getElementById('statusBadgeDisconnected'),
+        connectedInfoBlock: document.getElementById('connectedInfoBlock'),
+        disconnectedInfoBlock: document.getElementById('disconnectedInfoBlock'),
+        qrBlock: document.getElementById('qrBlock'),
+        qrImage: document.getElementById('qrImage'),
+        qrEmptyText: document.getElementById('qrEmptyText'),
+        successBlock: document.getElementById('successBlock'),
+        errorBox: document.getElementById('fonnteErrorBox'),
+        infoWaNumber: document.getElementById('infoWaNumber'),
+        infoWaBusinessName: document.getElementById('infoWaBusinessName'),
+        infoWaDeviceName: document.getElementById('infoWaDeviceName'),
+        infoWaLastConnected: document.getElementById('infoWaLastConnected'),
+        btnScanUlang: document.getElementById('btnScanUlang'),
+        btnRefreshStatus: document.getElementById('btnRefreshStatus'),
+        btnDisconnectDevice: document.getElementById('btnDisconnectDevice'),
+        btnRefreshQr: document.getElementById('btnRefreshQr'),
+    };
+
+    if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
         new bootstrap.Tooltip(el);
     });
+}
 
-    // Dummy handler: Refresh QR
-    document.getElementById('btnRefreshQr')?.addEventListener('click', function () {
-        // TODO: panggil endpoint generate QR baru dari backend, lalu update src #qrImage
-        console.log('Refreshing QR code...');
-    });
+    function showError(message) {
+        els.errorBox.textContent = message;
+        els.errorBox.classList.remove('d-none');
+    }
 
-    // Dummy handler: Scan Ulang QR
-    document.getElementById('btnScanUlang')?.addEventListener('click', function () {
-        // TODO: panggil endpoint untuk memutus device lama lalu generate QR baru
-        console.log('Memulai scan ulang QR...');
-    });
+    function clearError() {
+        els.errorBox.classList.add('d-none');
+        els.errorBox.textContent = '';
+    }
 
-    // Dummy handler: Refresh Status
-    document.getElementById('btnRefreshStatus')?.addEventListener('click', function () {
-        // TODO: panggil endpoint cek status koneksi WhatsApp via AJAX
-        console.log('Refreshing connection status...');
-    });
+    function setButtonsDisabled(disabled) {
+        [els.btnScanUlang, els.btnRefreshStatus, els.btnDisconnectDevice, els.btnRefreshQr].forEach(function (btn) {
+            if (btn) btn.disabled = disabled;
+        });
+    }
 
-    // Dummy handler: Disconnect Device
-    document.getElementById('btnDisconnectDevice')?.addEventListener('click', function () {
-        if (confirm('Apakah Anda yakin ingin memutuskan koneksi perangkat WhatsApp ini?')) {
-            // TODO: panggil endpoint logout/disconnect device
-            console.log('Disconnecting device...');
+    function renderDisconnected() {
+        els.badgeConnected.classList.add('d-none');
+        els.badgeDisconnected.classList.remove('d-none');
+        els.connectedInfoBlock.classList.add('d-none');
+        els.disconnectedInfoBlock.classList.remove('d-none');
+        els.qrBlock.classList.remove('d-none');
+        els.successBlock.classList.add('d-none');
+    }
+
+    function renderConnected(data) {
+        els.badgeConnected.classList.remove('d-none');
+        els.badgeDisconnected.classList.add('d-none');
+        els.connectedInfoBlock.classList.remove('d-none');
+        els.disconnectedInfoBlock.classList.add('d-none');
+        els.qrBlock.classList.add('d-none');
+        els.successBlock.classList.remove('d-none');
+
+        if (data) {
+            els.infoWaNumber.textContent = data.waNumber || '-';
+            els.infoWaBusinessName.textContent = data.waBusinessName || '-';
+            els.infoWaDeviceName.textContent = data.waDeviceName || '-';
+            els.infoWaLastConnected.textContent = data.waLastConnected || '-';
         }
+    }
+
+    function stopPolling() {
+        if (pollTimer) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    function startPolling() {
+        stopPolling();
+        pollDeadline = Date.now() + QR_POLLING_TIMEOUT_MS;
+
+        pollTimer = setInterval(function () {
+            if (Date.now() > pollDeadline) {
+                stopPolling();
+                els.qrEmptyText.textContent = 'QR kedaluwarsa. Klik "Tampilkan / Refresh QR" untuk mencoba lagi.';
+                els.qrEmptyText.classList.remove('d-none');
+                els.qrImage.classList.add('d-none');
+                return;
+            }
+            checkStatus(true);
+        }, POLL_INTERVAL_MS);
+    }
+
+    async function checkStatus(isPolling) {
+        try {
+            const res = await fetch('{{ route('settings.check-status') }}', {
+                method: 'GET',
+                headers: { 'Accept': 'application/json' },
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                if (!isPolling) showError(data.message || 'Gagal memeriksa status device.');
+                return;
+            }
+
+            clearError();
+
+            if (data.connected) {
+                stopPolling();
+                renderConnected(data);
+            } else if (!isPolling) {
+                renderDisconnected();
+            }
+        } catch (err) {
+            if (!isPolling) showError('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
+        }
+    }
+
+    async function generateQr(buttonEl) {
+        clearError();
+        setButtonsDisabled(true);
+        const originalHtml = buttonEl ? buttonEl.innerHTML : null;
+        if (buttonEl) buttonEl.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const res = await fetch('{{ route('settings.generate-qr') }}', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                showError(data.message || 'Gagal membuat QR baru.');
+                return;
+            }
+
+            if (data.connected) {
+                renderConnected();
+                checkStatus(false);
+                return;
+            }
+
+            renderDisconnected();
+
+            if (data.qr) {
+                els.qrImage.src = data.qr;
+                els.qrImage.classList.remove('d-none');
+                els.qrEmptyText.classList.add('d-none');
+            } else {
+                els.qrEmptyText.textContent = 'QR tidak tersedia, silakan coba lagi.';
+                els.qrEmptyText.classList.remove('d-none');
+            }
+
+            startPolling();
+        } catch (err) {
+            showError('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
+        } finally {
+            setButtonsDisabled(false);
+            if (buttonEl && originalHtml) buttonEl.innerHTML = originalHtml;
+        }
+    }
+
+    els.btnRefreshQr?.addEventListener('click', function () {
+        generateQr(els.btnRefreshQr);
     });
+
+    els.btnScanUlang?.addEventListener('click', function () {
+        generateQr(els.btnScanUlang);
+    });
+
+    els.btnRefreshStatus?.addEventListener('click', function () {
+        setButtonsDisabled(true);
+        checkStatus(false).finally(function () {
+            setButtonsDisabled(false);
+        });
+    });
+
+    els.btnDisconnectDevice?.addEventListener('click', function () {
+        if (!confirm('Apakah Anda yakin ingin memutuskan koneksi perangkat WhatsApp ini?')) return;
+
+        clearError();
+        setButtonsDisabled(true);
+
+        fetch('{{ route('settings.disconnect') }}', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+        })
+        .then(async function (res) {
+            const data = await res.json();
+            if (!data.success) {
+                showError(data.message || 'Gagal memutuskan koneksi device.');
+                return;
+            }
+            stopPolling();
+            renderDisconnected();
+            els.qrImage.src = '';
+            els.qrImage.classList.add('d-none');
+            els.qrEmptyText.textContent = 'Klik tombol di bawah untuk menampilkan QR.';
+            els.qrEmptyText.classList.remove('d-none');
+        })
+        .catch(function () {
+            showError('Tidak dapat terhubung ke server. Periksa koneksi Anda.');
+        })
+        .finally(function () {
+            setButtonsDisabled(false);
+        });
+    });
+
+    // Jika halaman dimuat dalam kondisi waiting_scan (mis. user reload saat
+    // QR masih ditampilkan), lanjutkan auto-polling secara otomatis.
+    @if (($connectionStatus ?? null) === 'waiting_scan')
+        startPolling();
+    @endif
+})();
 </script>
 
 @endsection

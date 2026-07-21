@@ -44,7 +44,19 @@ class ProfileController extends Controller
     }
 
     /**
-     * Update data profile (name, username, email, phone, avatar).
+     * Update data profile (name, username, email, avatar).
+     *
+     * CATATAN PENTING:
+     * Kolom `phone` SENGAJA TIDAK termasuk dalam rule validasi maupun
+     * proses update di method ini. Nomor WhatsApp admin bersifat
+     * READ-ONLY di halaman Profile karena nilainya harus selalu
+     * mengikuti hasil scan QR di halaman Pengaturan (disinkronkan
+     * otomatis oleh SettingController/FonnteService saat device
+     * berhasil terhubung). Jangan tambahkan kembali rule 'phone' di
+     * sini walaupun ada request dari frontend yang mengirim field
+     * tersebut — validate() Laravel otomatis mengabaikan field yang
+     * tidak didefinisikan rule-nya, sehingga phone tidak akan pernah
+     * ikut ter-update lewat endpoint ini.
      */
     public function Update(Request $request)
     {
@@ -55,7 +67,6 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'username' => ['required', 'string', 'max:255', Rule::unique('admin', 'username')->ignore($admin->id)],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('admin', 'email')->ignore($admin->id)],
-            'phone' => ['nullable', 'string', 'max:20'],
             'avatar' => ['nullable', 'image', 'max:2048'],
         ], [
             'username.unique' => 'Username sudah digunakan.',
@@ -83,34 +94,34 @@ class ProfileController extends Controller
      * Ubah password.
      */
     public function ChangePassword(Request $request)
-{
-    /** @var \App\Models\Admin $admin */
-    $admin = Auth::guard('admin')->user();
+    {
+        /** @var \App\Models\Admin $admin */
+        $admin = Auth::guard('admin')->user();
 
-    $request->validate([
-        'current_password' => ['required'],
-        'new_password' => ['required', 'string', 'min:8', 'confirmed'],
-    ]);
-
-    if (! Hash::check($request->current_password, $admin->password)) {
-        throw ValidationException::withMessages([
-            'current_password' => 'Password saat ini yang Anda masukkan salah.',
+        $request->validate([
+            'current_password' => ['required'],
+            'new_password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
+
+        if (! Hash::check($request->current_password, $admin->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => 'Password saat ini yang Anda masukkan salah.',
+            ]);
+        }
+
+        $admin->update(['password' => bcrypt($request->new_password)]);
+
+        ActivityLog::create([
+            'type' => 'password_change',
+            'description' => 'Admin ' . $admin->username . ' mengganti password',
+        ]);
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => 'Password berhasil diperbarui.']);
+        }
+
+        return redirect()->route('profile')->with('success', 'Password berhasil diperbarui.');
     }
-
-    $admin->update(['password' => bcrypt($request->new_password)]);
-
-    ActivityLog::create([
-        'type' => 'password_change',
-        'description' => 'Admin ' . $admin->username . ' mengganti password',
-    ]);
-
-    if ($request->wantsJson()) {
-        return response()->json(['message' => 'Password berhasil diperbarui.']);
-    }
-
-    return redirect()->route('profile')->with('success', 'Password berhasil diperbarui.');
-}
 
     /**
      * Mapping icon Bootstrap Icons berdasarkan tipe activity log.
