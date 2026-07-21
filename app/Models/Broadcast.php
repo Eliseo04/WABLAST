@@ -11,7 +11,7 @@ class Broadcast extends Model
         'title',
         'delay_seconds',
         'message',
-        'delay',
+        'delay_seconds',
         'status',
         'scheduled_at',
         'sent_at',
