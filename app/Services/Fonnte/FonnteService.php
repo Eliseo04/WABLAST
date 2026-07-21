@@ -6,6 +6,7 @@ use App\Exceptions\FonnteApiException;
 use App\Models\WaSession;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use App\Models\ActivityLog;
 
 class FonnteService
 {
@@ -56,6 +57,17 @@ class FonnteService
                 $session->update(['connection_status' => 'connected', 'last_checked_at' => now()]);
             } else {
                 $session->update(['connection_status' => 'waiting_scan', 'last_checked_at' => now()]);
+                // Edge case: ternyata sudah connected saat QR diminta
+                if (($data['connected'] ?? false) === true) {
+                    $session->update(['connection_status' => 'connected', 'last_checked_at' => now()]);
+                } else {
+                    $session->update(['connection_status' => 'waiting_scan', 'last_checked_at' => now()]);
+
+                    ActivityLog::create([
+                        'type' => 'wa_scan_qr',
+                        'description' => ($session->admin?->name ?? $session->admin?->username ?? 'Admin') . ' memulai proses scan QR WhatsApp',
+                    ]);
+                }
             }
 
             return $data;
@@ -161,9 +173,11 @@ class FonnteService
                 'last_checked_at' => now(),
             ]);
 
-            // Token TIDAK dihapus — device_token adalah token permanen dari
-            // dashboard Fonnte, bukan token sesi. Disconnect hanya memutus
-            // koneksi WhatsApp, bukan mencabut akses token API.
+           ActivityLog::create([
+                'type' => 'wa_disconnect',
+                'description' => ($session->admin?->name ?? $session->admin?->username ?? 'Admin') . ' memutuskan koneksi WhatsApp',
+            ]);
+
             $session->admin?->update(['phone' => null]);
 
             return true;
@@ -184,31 +198,41 @@ class FonnteService
      * admin menekan Disconnect, atau saat sesi polling di frontend timeout.
      */
     protected function syncSessionFromFonnte(WaSession $session, array $data): void
-    {
-        $isConnected = ($data['device_status'] ?? 'disconnect') === 'connect';
+        {
+            $wasConnected = $session->connection_status === 'connected';
+            $isConnected  = ($data['device_status'] ?? 'disconnect') === 'connect';
 
-        if ($isConnected) {
-            $session->update([
-                'connection_status' => 'connected',
-                'phone_number'      => $data['device'] ?? $session->phone_number,
-                'business_name'     => $data['name'] ?? $session->business_name,
-                'last_connected_at' => now(),
-                'last_checked_at'   => now(),
-            ]);
+            if ($isConnected) {
+                $session->update([
+                    'connection_status' => 'connected',
+                    'phone_number'      => $data['device'] ?? $session->phone_number,
+                    'business_name'     => $data['name'] ?? $session->business_name,
+                    'last_connected_at' => now(),
+                    'last_checked_at'   => now(),
+                ]);
 
-            if ($session->admin) {
-                $session->admin->update(['phone' => $session->phone_number]);
+                if ($session->admin) {
+                    $session->admin->update(['phone' => $session->phone_number]);
+                }
+
+                // Catat hanya SEKALI saat transisi dari belum-connected -> connected,
+                // supaya tidak spam log tiap auto-polling 5 detik.
+                if (! $wasConnected) {
+    ActivityLog::create([
+        'type' => 'wa_connect',
+        'description' => 'WhatsApp ' . ($session->phone_number ?? '-') . ' berhasil terhubung (' . ($session->admin?->name ?? $session->admin?->username ?? 'Admin') . ')',
+    ]);
+}
+                return;
             }
-            return;
-        }
 
-        $session->update([
-            'connection_status' => $session->connection_status === 'waiting_scan'
-                ? 'waiting_scan'
-                : 'disconnected',
-            'last_checked_at' => now(),
-        ]);
-    }
+            $session->update([
+                'connection_status' => $session->connection_status === 'waiting_scan'
+                    ? 'waiting_scan'
+                    : 'disconnected',
+                'last_checked_at' => now(),
+            ]);
+        }
 
     protected function ensureHasToken(WaSession $session): void
     {

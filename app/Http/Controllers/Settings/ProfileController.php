@@ -82,9 +82,9 @@ class ProfileController extends Controller
 
         $admin->update($validated);
 
-        ActivityLog::create([
+       ActivityLog::create([
             'type' => 'profile_update',
-            'description' => 'Admin ' . $admin->username . ' mengubah data profile',
+            'description' => ($admin->name ?? $admin->username) . ' mengubah data profile',
         ]);
 
         return redirect()->route('profile')->with('success', 'Profile berhasil diperbarui.');
@@ -113,7 +113,7 @@ class ProfileController extends Controller
 
         ActivityLog::create([
             'type' => 'password_change',
-            'description' => 'Admin ' . $admin->username . ' mengganti password',
+            'description' => ($admin->name ?? $admin->username) . ' mengganti password',
         ]);
 
         if ($request->wantsJson()) {
@@ -126,16 +126,19 @@ class ProfileController extends Controller
     /**
      * Mapping icon Bootstrap Icons berdasarkan tipe activity log.
      */
-    private function iconForType(string $type): string
-    {
-        return match ($type) {
-            'login' => 'bi-box-arrow-in-right',
-            'logout' => 'bi-box-arrow-left',
-            'profile_update' => 'bi-pencil-square',
-            'password_change' => 'bi-shield-lock',
-            'broadcast' => 'bi-send',
-            'contact' => 'bi-person-plus',
-            default => 'bi-info-circle',
-        };
-    }
+   private function iconForType(string $type): string
+{
+    return match ($type) {
+        'login' => 'bi-box-arrow-in-right',
+        'logout' => 'bi-box-arrow-left',
+        'profile_update' => 'bi-pencil-square',
+        'password_change' => 'bi-shield-lock',
+        'broadcast' => 'bi-send',
+        'contact' => 'bi-person-plus',
+        'wa_scan_qr' => 'bi-qr-code-scan',
+        'wa_connect' => 'bi-whatsapp',
+        'wa_disconnect' => 'bi-plug',
+        default => 'bi-info-circle',
+    };
+}
 }

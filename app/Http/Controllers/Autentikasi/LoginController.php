@@ -40,9 +40,9 @@ class LoginController extends Controller
             $admin->update(['last_login' => now()]);
 
             ActivityLog::create([
-                'type' => 'login',
-                'description' => 'Admin ' . $admin->username . ' login ke sistem',
-            ]);
+            'type' => 'login',
+            'description' => ($admin->name ?? $admin->username) . ' login ke sistem',
+        ]);
 
             return redirect()->intended('/Index');
         }
@@ -60,7 +60,7 @@ class LoginController extends Controller
         if ($admin) {
             ActivityLog::create([
                 'type' => 'logout',
-                'description' => 'Admin ' . $admin->username . ' logout dari sistem',
+                'description' => ($admin->name ?? $admin->username) . ' logout dari sistem',
             ]);
         }
 

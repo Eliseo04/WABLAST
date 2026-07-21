@@ -550,14 +550,24 @@
                 </div>
                 <div class="modal-body">
 
-                    <div class="mb-3 text-center">
-                        <img src="{{ $admin->avatar ? asset('storage/' . $admin->avatar) : 'https://ui-avatars.com/api/?name=' . urlencode($admin->name ?? $admin->username) . '&background=25D366&color=fff&size=128' }}"
-                             class="rounded-circle mb-2" width="80" height="80" style="object-fit:cover;">
-                        <input type="file" name="avatar" class="form-control @error('avatar') is-invalid @enderror" accept="image/*">
+                   <div class="mb-3 text-center">
+                        <div class="position-relative d-inline-block" id="avatarPickerWrap" style="cursor:pointer;">
+                            <img id="avatarPreview"
+                                src="{{ $admin->avatar ? asset('storage/' . $admin->avatar) : 'https://ui-avatars.com/api/?name=' . urlencode($admin->name ?? $admin->username) . '&background=25D366&color=fff&size=128' }}"
+                                class="rounded-circle mb-2" width="90" height="90" style="object-fit:cover;">
+                            <div class="position-absolute bottom-0 end-0 mb-2"
+                                style="background-color:var(--wa-green); width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; border:2px solid #fff;">
+                                <i class="bi bi-camera-fill text-white" style="font-size:0.75rem;"></i>
+                            </div>
+                        </div>
+                        <input type="file" name="avatar" id="avatarInput" accept="image/*" class="d-none @error('avatar') is-invalid @enderror">
+                        <div>
+                            <small class="text-muted" id="avatarHelpText">Klik foto untuk mengganti</small>
+                        </div>
                         @error('avatar')
                             <div class="invalid-feedback d-block">{{ $message }}</div>
                         @enderror
-                    </div>
+                   </div>
 
                     <div class="mb-3">
                         <label class="form-label small text-muted">Nama Lengkap</label>
@@ -777,6 +787,59 @@
                 submitBtn.disabled = false;
                 submitBtn.textContent = originalText;
             });
+        });
+    });
+</script>
+
+<script>
+    // ============================================================
+    // AVATAR PICKER — preview bulat instan ala WhatsApp sebelum disimpan.
+    // File belum ter-upload ke server sampai user klik "Simpan Perubahan".
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', function () {
+        const wrap = document.getElementById('avatarPickerWrap');
+        const input = document.getElementById('avatarInput');
+        const preview = document.getElementById('avatarPreview');
+        const helpText = document.getElementById('avatarHelpText');
+
+        if (!wrap || !input || !preview) return;
+
+        const originalSrc = preview.src;
+
+        wrap.addEventListener('click', function () {
+            input.click();
+        });
+
+        input.addEventListener('change', function () {
+            const file = input.files && input.files[0];
+            if (!file) return;
+
+            if (!file.type.startsWith('image/')) {
+                helpText.textContent = 'File harus berupa gambar.';
+                helpText.classList.add('text-danger');
+                input.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                preview.src = e.target.result;
+                helpText.textContent = 'Foto baru dipilih — klik "Simpan Perubahan" untuk menyimpan.';
+                helpText.classList.remove('text-danger');
+                helpText.classList.add('text-success');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Reset preview ke foto asli setiap modal dibuka ulang tanpa submit,
+        // supaya tidak ada state "nyangkut" dari percobaan sebelumnya.
+        const modalEl = document.getElementById('editProfileModal');
+        modalEl?.addEventListener('show.bs.modal', function () {
+            if (!input.files || input.files.length === 0) {
+                preview.src = originalSrc;
+                helpText.textContent = 'Klik foto untuk mengganti';
+                helpText.classList.remove('text-success', 'text-danger');
+            }
         });
     });
 </script>

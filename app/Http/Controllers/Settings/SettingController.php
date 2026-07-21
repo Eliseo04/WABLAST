@@ -27,6 +27,23 @@ class SettingController extends Controller
     {
         $session = $this->currentSession();
 
+        // Sinkronkan dulu dengan Fonnte (mis. business_name yang mungkin
+        // sudah diganti user langsung dari aplikasi WhatsApp) setiap kali
+        // halaman Setting dibuka/direfresh. Kalau device belum pernah
+        // terhubung (tidak ada token) atau Fonnte sedang error, biarkan
+        // saja tampil data terakhir yang ada di database — jangan sampai
+        // halaman gagal dimuat hanya karena sync gagal.
+        if (! empty($session->device_token)) {
+            try {
+                $this->fonnte->checkDeviceStatus($session);
+                $session->refresh();
+            } catch (FonnteApiException $e) {
+                Log::channel('fonnte')->warning('index: checkDeviceStatus sync failed', [
+                    'message' => $e->getMessage(),
+                ]);
+            }
+        }
+
         return view('Settings.Setting', [
             'whatsappConnected' => $session->isConnected(),
             'connectionStatus'  => $session->connection_status,
