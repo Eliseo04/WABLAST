@@ -7,13 +7,13 @@ use App\Models\Admin;
 use App\Models\Broadcast;
 use App\Models\BroadcastMessage;
 use App\Models\Contact;
-use App\Services\WhatsAppGatewayService;
+use App\Services\Fonnte\FonnteService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class BroadcastController extends Controller
 {
-    public function __construct(protected WhatsAppGatewayService $wa)
+    public function __construct(protected FonnteService $wa)
     {
     }
 
@@ -59,11 +59,11 @@ class BroadcastController extends Controller
         ]);
 
         $broadcast = Broadcast::create([
-            'admin_id' => $this->currentAdminId(),
-            'title'    => $data['name'],
-            'message'  => $data['message'],
-            'delay'    => $data['delay'],
-            'status'   => 'draft',
+            'admin_id'      => $this->currentAdminId(),
+            'title'         => $data['name'],
+            'message'       => $data['message'],
+            'delay_seconds' => $data['delay'], // kolom di DB: delay_seconds
+            'status'        => 'draft',
         ]);
 
         return response()->json([
@@ -84,9 +84,9 @@ class BroadcastController extends Controller
         ]);
 
         $broadcast->update([
-            'title'   => $data['name'],
-            'message' => $data['message'],
-            'delay'   => $data['delay'],
+            'title'         => $data['name'],
+            'message'       => $data['message'],
+            'delay_seconds' => $data['delay'], // kolom di DB: delay_seconds
         ]);
 
         return response()->json([

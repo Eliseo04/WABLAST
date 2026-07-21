@@ -33,4 +33,12 @@ class Admin extends Authenticatable
     {
         return $this->hasMany(Broadcast::class, 'admin_id');
     }
+
+    /**
+     * Satu admin hanya punya satu WhatsApp session (single device per user).
+     */
+    public function waSession()
+    {
+        return $this->hasOne(WaSession::class, 'admin_id');
+    }
 }

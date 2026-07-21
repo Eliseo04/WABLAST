@@ -23,30 +23,47 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('Autentikasi.login');
 });
+
+// AUTENTIKASI
+Route::get('Login', [LoginController::class, 'Login'])->name('login');
+Route::post('Login', [LoginController::class, 'Authenticate'])->name('login.authenticate');
+Route::post('Logout', [LoginController::class, 'Logout'])->name('logout')->middleware('auth:admin');
+
+//MAIN
+Route::get('Index', [DashboardController::class,'Index']);
+Route::get('Kontak', [KontakController::class,'Kontak']);
+Route::get('Broadcast', [BroadcastController::class,'Broad']);
+Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
+
+// //SETTINGS
+// Route::get('Settings', [SettingController::class,'ATP']);
+
 Route::middleware('auth:admin')->group(function () {
-
-    //MAIN
-    Route::get('Index', [DashboardController::class,'Index']);
-    Route::get('Kontak', [KontakController::class,'Kontak']);
-    Route::get('Broadcast', [BroadcastController::class,'Broad']);
-    Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
-
-    Route::prefix('broadcast')->group(function () {
-        Route::get('list', [BroadcastController::class, 'list']);
-        Route::get('contacts', [BroadcastController::class, 'contactOptions']);
-        Route::post('/', [BroadcastController::class, 'store']);
-        Route::put('{id}', [BroadcastController::class, 'update']);
-        Route::delete('{id}', [BroadcastController::class, 'destroy']);
-        Route::post('{id}/contacts', [BroadcastController::class, 'attachContacts']);
-        Route::post('{id}/send-next', [BroadcastController::class, 'sendNext']);
-        Route::post('{id}/stop', [BroadcastController::class, 'stop']);
-        Route::get('{id}/detail', [BroadcastController::class, 'detail']);
-    });
+    Route::get('Profile', [ProfileController::class, 'Profile'])->name('profile');
+    Route::put('Profile', [ProfileController::class, 'Update'])->name('profile.update');
+    Route::put('Profile/Password', [ProfileController::class, 'ChangePassword'])->name('profile.password');
 
     //SETTINGS
-    Route::get('Settings', [SettingController::class,'ATP']);
-    Route::get('Profile', [ProfileController::class,'Profile'])->name('profile');
-    Route::put('Profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::put('Profile/password', [ProfileController::class, 'ChangePassword'])->name('profile.password');
+    Route::prefix('Settings')->name('settings.')->group(function () {
+        Route::get('/', [SettingController::class, 'index'])->name('index');
+        Route::post('generate-qr', [SettingController::class, 'generateQr'])->name('generate-qr');
+        Route::post('refresh-qr', [SettingController::class, 'refreshQr'])->name('refresh-qr');
+        Route::get('check-status', [SettingController::class, 'checkStatus'])->name('check-status');
+        Route::post('disconnect', [SettingController::class, 'disconnect'])->name('disconnect');
+    });
 
+    //BROADCAST (API-like endpoints yang dipakai oleh JS di halaman Broadcast)
+    Route::prefix('broadcast')->name('broadcast.')->group(function () {
+        Route::get('list', [BroadcastController::class, 'list'])->name('list');
+        Route::get('contacts', [BroadcastController::class, 'contactOptions'])->name('contacts');
+
+        Route::post('/', [BroadcastController::class, 'store'])->name('store');
+        Route::put('{id}', [BroadcastController::class, 'update'])->name('update');
+        Route::delete('{id}', [BroadcastController::class, 'destroy'])->name('destroy');
+
+        Route::post('{id}/contacts', [BroadcastController::class, 'attachContacts'])->name('attach-contacts');
+        Route::post('{id}/send-next', [BroadcastController::class, 'sendNext'])->name('send-next');
+        Route::post('{id}/stop', [BroadcastController::class, 'stop'])->name('stop');
+        Route::get('{id}/detail', [BroadcastController::class, 'detail'])->name('detail');
+    });
 });

@@ -330,13 +330,13 @@
     @endif
 
     {{-- ================= ALERT ERROR EDIT PROFILE ================= --}}
-    @if ($errors->has('name') || $errors->has('username') || $errors->has('email') || $errors->has('phone') || $errors->has('avatar'))
-        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-1"></i>
-            {{ $errors->first('name') ?? $errors->first('username') ?? $errors->first('email') ?? $errors->first('phone') ?? $errors->first('avatar') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
+    @if ($errors->has('name') || $errors->has('username') || $errors->has('email') || $errors->has('avatar'))
+    <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+        {{ $errors->first('name') ?? $errors->first('username') ?? $errors->first('email') ?? $errors->first('avatar') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
 
     {{-- ================= SECTION 1: PROFILE HEADER ================= --}}
     <div class="card profile-hero mb-4">
@@ -415,7 +415,7 @@
                                 <div class="info-icon"><i class="bi bi-telephone"></i></div>
                                 <div>
                                     <div class="info-label">Nomor Telepon</div>
-                                    <div class="info-value">{{ $admin->phone ?? '+62 812-3456-7890' }}</div>
+                                    <div class="info-value">{{ $admin->phone ?? 'Belum terhubung' }}</div>
                                 </div>
                             </div>
                         </div>
@@ -425,7 +425,7 @@
                                 <div>
                                     <div class="info-label">Tanggal Akun Dibuat</div>
                                     <div class="info-value">{{ $admin->created_at ? $admin->created_at->translatedFormat('d F Y') : '-' }}</div>
-                                </div>
+                                </div> 
                             </div>
                         </div>
                         <div class="col">
@@ -580,12 +580,14 @@
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
                     </div>
-                    <div class="mb-0">
-                        <label class="form-label small text-muted">Nomor Telepon</label>
-                        <input type="text" name="phone" class="form-control @error('phone') is-invalid @enderror" value="{{ old('phone', $admin->phone) }}">
-                        @error('phone')
-                            <div class="invalid-feedback">{{ $message }}</div>
-                        @enderror
+                   <div class="mb-0">
+                        <label class="form-label small text-muted">Nomor WhatsApp Terhubung</label>
+                        <input type="text" class="form-control" value="{{ $admin->phone ?? 'Belum terhubung' }}" disabled readonly>
+                        <small class="text-muted d-block mt-1">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Nomor ini mengikuti WhatsApp yang terhubung lewat scan QR. Untuk mengganti nomor, buka halaman
+                            <a href="{{ route('settings.index') }}">Pengaturan</a> lalu scan ulang.
+                        </small>
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0">
@@ -643,7 +645,7 @@
 @push('scripts')
 {{-- Auto-buka kembali modal Edit Profile jika ada error validasi setelah redirect
      (form ini masih submit biasa / non-AJAX). --}}
-@if ($errors->has('name') || $errors->has('username') || $errors->has('email') || $errors->has('phone') || $errors->has('avatar'))
+@if ($errors->has('name') || $errors->has('username') || $errors->has('email') || $errors->has('avatar'))
     <script>
         window.addEventListener('load', function () {
             try {

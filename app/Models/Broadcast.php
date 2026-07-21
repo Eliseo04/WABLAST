@@ -9,7 +9,7 @@ class Broadcast extends Model
     protected $fillable = [
         'admin_id',
         'title',
-        'delay',
+        'delay_seconds',
         'message',
         'status',
         'scheduled_at',
@@ -61,7 +61,7 @@ class Broadcast extends Model
             'id'      => $this->id,
             'name'    => $this->title,
             'message' => $this->message,
-            'delay'   => (int) ($this->delay ?? 30),
+            'delay'   => (int) ($this->delay_seconds ?? 30),
             'total'   => $total,
             'success' => $success,
             'failed'  => $failed,
