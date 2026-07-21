@@ -36,6 +36,13 @@ Route::get('Kontak', [KontakController::class,'Kontak'])->name('kontak');
 Route::get('Broadcast', [BroadcastController::class,'Broad'])->name('broadcast');
 Route::get('Riwayat', [RiwayatController::class,'Riwayat'])->name('riwayat');
 
+// Kontak
+Route::get('Kontak', [KontakController::class,'Kontak']);
+Route::get('Kontak/data', [KontakController::class,'data'])->name('kontak.data');
+Route::post('Kontak', [KontakController::class,'store']);
+Route::put('Kontak/{contact}', [KontakController::class,'update']);
+Route::delete('Kontak/{contact}', [KontakController::class,'destroy']);
+
 // //SETTINGS
 // Route::get('Settings', [SettingController::class,'ATP']);
 
