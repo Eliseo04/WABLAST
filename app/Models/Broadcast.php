@@ -9,6 +9,7 @@ class Broadcast extends Model
     protected $fillable = [
         'admin_id',
         'title',
+        'delay',
         'message',
         'status',
         'scheduled_at',
@@ -35,5 +36,37 @@ class Broadcast extends Model
         return $this->belongsToMany(Contact::class, 'broadcast_messages', 'broadcast_id', 'contact_id')
                      ->withPivot('status', 'sent_at', 'error_message')
                      ->withTimestamps();
+    }
+
+    /**
+     * Return a summarized array representation used by controllers / API.
+     * Keeps keys compatible with the frontend summary consumer.
+     */
+    public function toSummaryArray(): array
+    {
+        $total = $this->broadcastMessages()->count();
+        $success = $this->broadcastMessages()->where('status', 'sent')->count();
+        $failed = $this->broadcastMessages()->where('status', 'failed')->count();
+        $pending = $this->broadcastMessages()->where('status', 'pending')->count();
+
+        $statusMap = [
+            'draft'   => 'Draft',
+            'sending' => 'Running',
+            'sent'    => 'Selesai',
+            'stopped' => 'Berhenti',
+            'failed'  => 'Gagal',
+        ];
+
+        return [
+            'id'      => $this->id,
+            'name'    => $this->title,
+            'message' => $this->message,
+            'delay'   => (int) ($this->delay ?? 30),
+            'total'   => $total,
+            'success' => $success,
+            'failed'  => $failed,
+            'pending' => $pending,
+            'status'  => $statusMap[$this->status] ?? ucfirst($this->status ?? 'draft'),
+        ];
     }
 }
