@@ -48,7 +48,7 @@ class DashboardController extends Controller
                 };
 
                 return [
-                    'nama' => $broadcast->name,
+                    'nama' => $broadcast->title,
                     'penerima' => $broadcast->messages_count,
                     'status' => $status,
                     'waktu' => $broadcast->created_at->translatedFormat('d M Y, H:i'),
