@@ -200,75 +200,10 @@
 <div id="toastStack"></div>
 
 <script>
-    // ================= Data Dummy (nanti diganti data asli dari controller) =================
-    const history = [
-        {
-            id: 1,
-            name: 'Promo Akhir Bulan',
-            message: 'Diskon spesial akhir bulan, buruan checkout sebelum kehabisan stok ya kak!',
-            delay: 30,
-            status: 'Selesai',
-            startedAt: '2026-07-17 09:30:00',
-            finishedAt: '2026-07-17 09:52:10',
-            total: 132,
-            success: 128,
-            failed: 4,
-            details: [
-                { name: 'Budi Santoso', wa: '0812 3456 7890', status: 'Berhasil', sentAt: '09:30:12', error: null },
-                { name: 'Dewi Lestari', wa: '0813 1112 1314', status: 'Berhasil', sentAt: '09:30:42', error: null },
-                { name: 'Rahmat Hidayat', wa: '0857 0000 1111', status: 'Gagal', sentAt: '09:31:12', error: 'Nomor tidak terdaftar di WhatsApp' },
-                { name: 'Siti Aisyah', wa: '0812 5555 4444', status: 'Gagal', sentAt: '09:31:42', error: 'Koneksi terputus saat pengiriman' },
-            ]
-        },
-        {
-            id: 2,
-            name: 'Reminder Pembayaran',
-            message: 'Halo kak, jangan lupa untuk menyelesaikan pembayaran sebelum tanggal jatuh tempo.',
-            delay: 60,
-            status: 'Selesai',
-            startedAt: '2026-07-16 18:15:00',
-            finishedAt: '2026-07-16 19:03:20',
-            total: 94,
-            success: 92,
-            failed: 2,
-            details: [
-                { name: 'Ahmad Fauzi', wa: '0819 7777 8888', status: 'Berhasil', sentAt: '18:15:30', error: null },
-                { name: 'Rina Wulandari', wa: '0822 4444 5555', status: 'Gagal', sentAt: '18:16:30', error: 'Nomor tidak terdaftar di WhatsApp' },
-            ]
-        },
-        {
-            id: 3,
-            name: 'Info Maintenance Sistem',
-            message: 'Sistem akan mengalami maintenance pada pukul 22.00 - 24.00 WIB. Mohon maaf atas ketidaknyamanannya.',
-            delay: 30,
-            status: 'Berhenti',
-            startedAt: '2026-07-15 20:45:00',
-            finishedAt: null,
-            total: 980,
-            success: 640,
-            failed: 15,
-            details: [
-                { name: 'Tono Pratama', wa: '0896 1234 5678', status: 'Berhasil', sentAt: '20:45:30', error: null },
-                { name: 'Arif Rahman', wa: '0899 1111 2222', status: 'Gagal', sentAt: '20:46:00', error: 'Koneksi terputus saat pengiriman' },
-            ]
-        },
-        {
-            id: 4,
-            name: 'Broadcast Testimoni',
-            message: 'Yuk share pengalaman kamu setelah pakai produk kami, testimoni terbaik dapat hadiah menarik!',
-            delay: 30,
-            status: 'Berjalan',
-            startedAt: '2026-07-19 10:05:00',
-            finishedAt: null,
-            total: 75,
-            success: 40,
-            failed: 1,
-            details: [
-                { name: 'Wulan Sari', wa: '0813 9999 8888', status: 'Berhasil', sentAt: '10:05:30', error: null },
-                { name: 'Fajar Nugroho', wa: '0812 1111 3333', status: 'Gagal', sentAt: '10:06:00', error: 'Nomor tidak terdaftar di WhatsApp' },
-            ]
-        },
-    ];
+    // ================= Data dari Controller =================
+    // Dikirim oleh App\Http\Controllers\Main\RiwayatController@Riwayat
+    // melalui variabel $history (Broadcast + relasi broadcastMessages.contact).
+    const history = @json($history);
 
     let searchTerm = '';
     let statusFilter = 'all';
@@ -378,7 +313,7 @@
                         <div class="time-block"><span class="label">Mulai:</span> ${formatDateTime(item.startedAt)}</div>
                         <div class="time-block"><span class="label">Selesai:</span> ${item.finishedAt ? formatDateTime(item.finishedAt) : '-'}</div>
                     </td>
-                    <td class="text-center">${item.delay}s</td>
+                    <td class="text-center">${item.delay !== null && item.delay !== undefined ? item.delay + 's' : '-'}</td>
                     <td class="text-center fw-semibold">${item.total}</td>
                     <td class="text-center"><span class="badge-status bg-success-subtle text-success">${item.success}</span></td>
                     <td class="text-center"><span class="badge-status bg-danger-subtle text-danger">${item.failed}</span></td>

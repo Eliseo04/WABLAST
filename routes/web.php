@@ -33,7 +33,10 @@ Route::post('Logout', [LoginController::class, 'Logout'])->name('logout')->middl
 Route::get('Index', [DashboardController::class,'Index']);
 Route::get('Kontak', [KontakController::class,'Kontak']);
 Route::get('Broadcast', [BroadcastController::class,'Broad']);
-Route::get('Riwayat', [RiwayatController::class,'Riwayat']);
+
+Route::middleware('auth:admin')->group(function () {
+    Route::get('Riwayat', [RiwayatController::class, 'Riwayat'])->name('riwayat');
+});
 
 //SETTINGS
 Route::get('Settings', [SettingController::class,'ATP']);

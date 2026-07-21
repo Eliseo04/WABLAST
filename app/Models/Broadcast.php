@@ -10,6 +10,7 @@ class Broadcast extends Model
         'admin_id',
         'title',
         'message',
+        'delay_seconds',
         'status',
         'scheduled_at',
         'sent_at',
