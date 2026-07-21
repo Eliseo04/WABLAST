@@ -181,7 +181,7 @@
     {{-- ============ QUICK ACTION ============ --}}
     <div class="row g-3 mb-4">
         <div class="col-md-4">
-            <a href="{{ url('/broadcast') }}" class="text-decoration-none">
+            <a href="{{ url('/Broadcast') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 h-100 quick-action-card">
                     <div class="card-body p-4 d-flex align-items-center gap-3">
                         <div class="rounded-circle bg-success text-white p-3">
@@ -196,7 +196,7 @@
             </a>
         </div>
         <div class="col-md-4">
-            <a href="{{ url('/kontak') }}" class="text-decoration-none">
+            <a href="{{ url('/Kontak') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 h-100 quick-action-card">
                     <div class="card-body p-4 d-flex align-items-center gap-3">
                         <div class="rounded-circle bg-primary text-white p-3">
@@ -211,7 +211,7 @@
             </a>
         </div>
         <div class="col-md-4">
-            <a href="{{ url('/pengaturan') }}" class="text-decoration-none">
+            <a href="{{ url('/Pengaturan') }}" class="text-decoration-none">
                 <div class="card border-0 shadow-sm rounded-4 h-100 quick-action-card">
                     <div class="card-body p-4 d-flex align-items-center gap-3">
                         <div class="rounded-circle bg-dark text-white p-3">
