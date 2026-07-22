@@ -54,4 +54,16 @@ class KontakController extends Controller
 
         return response()->json(['message' => 'Kontak berhasil dihapus']);
     }
+
+    public function destroyBulk(Request $request)
+{
+    $validated = $request->validate([
+        'ids'   => 'required|array|min:1',
+        'ids.*' => 'integer|exists:contacts,id',
+    ]);
+
+    Contact::whereIn('id', $validated['ids'])->delete();
+
+    return response()->json(['message' => 'Kontak terpilih berhasil dihapus']);
+}
 }

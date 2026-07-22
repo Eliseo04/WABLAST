@@ -43,7 +43,10 @@ Route::get('Kontak', [KontakController::class,'Kontak']);
 Route::get('Kontak/data', [KontakController::class,'data'])->name('kontak.data');
 Route::post('Kontak', [KontakController::class,'store']);
 Route::put('Kontak/{contact}', [KontakController::class,'update']);
-Route::delete('Kontak/{contact}', [KontakController::class,'destroy']);
+Route::delete('Kontak/bulk-destroy', [KontakController::class, 'destroyBulk'])
+    ->name('kontak.bulk-destroy');
+// route destroy single yang sudah ada, HARUS di bawah baris di atas
+Route::delete('Kontak/{contact}', [KontakController::class, 'destroy']);
 
 // //SETTINGS
 // Route::get('Settings', [SettingController::class,'ATP']);

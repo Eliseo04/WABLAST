@@ -141,6 +141,31 @@
     .app-modal-dialog.modal-lg { max-width: 680px; }
     .app-modal-body-scroll { overflow-y: auto; }
 
+    /* ==== FIX: Modal Pilih Kontak — batasi tinggi & pisahkan header/konten/footer
+       supaya tombol Batal & Mulai Kirim SELALU terlihat, tidak peduli seberapa
+       panjang daftar kontaknya atau berapa persen zoom browser. Hanya diterapkan
+       ke #contactPickModal, modal lain (Buat Broadcast, Stop, Hapus) tidak
+       disentuh karena kontennya sudah pendek dan tidak bermasalah. ==== */
+    #contactPickModal .card {
+        width: 100%;
+        max-height: 90vh;
+    }
+    #contactPickModal .card-body {
+        display: flex;
+        flex-direction: column;
+        max-height: 90vh;
+        overflow: hidden; /* card-body sendiri tidak scroll, hanya bagian tengah */
+    }
+    #contactPickModal .pick-modal-scrollable {
+        flex: 1 1 auto;
+        min-height: 0; /* WAJIB agar flex-child bisa mengecil & memicu scroll internal */
+        overflow-y: auto;
+    }
+    #contactPickModal .pick-modal-header,
+    #contactPickModal .pick-modal-footer {
+        flex-shrink: 0;
+    }
+
     #toastStack {
         position: fixed; bottom: 24px; right: 24px; z-index: 1080;
         display: flex; flex-direction: column; gap: 10px; max-width: 360px;
@@ -314,51 +339,61 @@
     <div class="app-modal-dialog modal-lg">
         <div class="card border-0 shadow-lg rounded-4 overflow-hidden mb-0">
             <div class="card-body p-4">
-                <div class="d-flex align-items-start justify-content-between mb-1">
+
+                {{-- ======= HEADER (FIXED, tidak ikut scroll) ======= --}}
+                <div class="pick-modal-header d-flex align-items-start justify-content-between mb-1">
                     <div>
                         <h5 class="fw-bold mb-1" id="pickModalTitle">Pilih Kontak Tujuan</h5>
                         <p class="text-muted small mb-0">Broadcast: <b id="pickBroadcastName">-</b></p>
                     </div>
                     <button type="button" class="btn-close" onclick="closeModal('contactPickModal')" aria-label="Tutup"></button>
                 </div>
-                <div class="modal-broadcast-summary">
-                    <div class="summary-row">
-                        <div>
-                            <div class="summary-label">Nama Broadcast</div>
-                            <div class="summary-title" id="pickBroadcastNameTitle">-</div>
+
+                {{-- ======= KONTEN TENGAH (SCROLLABLE, ini yang menyesuaikan sisa ruang layar) ======= --}}
+                <div class="pick-modal-scrollable pe-1">
+                    <div class="modal-broadcast-summary">
+                        <div class="summary-row">
+                            <div>
+                                <div class="summary-label">Nama Broadcast</div>
+                                <div class="summary-title" id="pickBroadcastNameTitle">-</div>
+                            </div>
+                            <span class="badge bg-success-subtle text-success">Informasi</span>
                         </div>
-                        <span class="badge bg-success-subtle text-success">Informasi</span>
+                        <div>
+                            <div class="summary-label">Pesan yang akan dikirim</div>
+                            <div class="summary-message" id="pickBroadcastMessage">-</div>
+                        </div>
                     </div>
-                    <div>
-                        <div class="summary-label">Pesan yang akan dikirim</div>
-                        <div class="summary-message" id="pickBroadcastMessage">-</div>
+
+                    <div class="d-flex align-items-center justify-content-between mb-2 mt-3">
+                        <h6 class="mb-0 fw-bold">Daftar Kontak</h6>
+                        <button class="btn btn-sm btn-outline-wa rounded-pill" type="button" id="modalSelectAllBtn">Pilih Semua</button>
+                    </div>
+
+                    <div class="input-group input-group-sm mb-3 shadow-sm rounded-pill overflow-hidden border">
+                        <span class="input-group-text bg-white border-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" id="modalContactSearch" class="form-control border-0 shadow-none" placeholder="Cari nama atau nomor...">
+                    </div>
+
+                    <div class="list-group custom-scrollbar app-modal-body-scroll" id="modalContactSelection"></div>
+                </div>
+
+                {{-- ======= FOOTER (FIXED, SELALU TERLIHAT — inilah fix utamanya) ======= --}}
+                <div class="pick-modal-footer">
+                    <div class="mt-3 p-3 bg-light rounded-4 d-flex align-items-center justify-content-between">
+                        <span class="text-muted small fw-semibold">
+                            Terpilih: <span id="modalSelectedCount" class="text-dark">0</span> dari <span id="modalTotalContacts">0</span> kontak
+                        </span>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 pt-3">
+                        <button type="button" class="btn btn-light rounded-pill px-4" onclick="closeModal('contactPickModal')">Batal</button>
+                        <button type="button" class="btn btn-wa rounded-pill px-4" id="confirmSendBtn">
+                            <i class="bi bi-send-fill me-1"></i>Mulai Kirim
+                        </button>
                     </div>
                 </div>
 
-                <div class="d-flex align-items-center justify-content-between mb-2 mt-3">
-                    <h6 class="mb-0 fw-bold">Daftar Kontak</h6>
-                    <button class="btn btn-sm btn-outline-wa rounded-pill" type="button" id="modalSelectAllBtn">Pilih Semua</button>
-                </div>
-
-                <div class="input-group input-group-sm mb-3 shadow-sm rounded-pill overflow-hidden border">
-                    <span class="input-group-text bg-white border-0 text-muted"><i class="bi bi-search"></i></span>
-                    <input type="text" id="modalContactSearch" class="form-control border-0 shadow-none" placeholder="Cari nama atau nomor...">
-                </div>
-
-                <div class="list-group custom-scrollbar overflow-auto pe-1 app-modal-body-scroll" style="max-height: 280px;" id="modalContactSelection"></div>
-
-                <div class="mt-3 p-3 bg-light rounded-4 d-flex align-items-center justify-content-between">
-                    <span class="text-muted small fw-semibold">
-                        Terpilih: <span id="modalSelectedCount" class="text-dark">0</span> dari <span id="modalTotalContacts">0</span> kontak
-                    </span>
-                </div>
-
-                <div class="d-flex justify-content-end gap-2 pt-3">
-                    <button type="button" class="btn btn-light rounded-pill px-4" onclick="closeModal('contactPickModal')">Batal</button>
-                    <button type="button" class="btn btn-wa rounded-pill px-4" id="confirmSendBtn">
-                        <i class="bi bi-send-fill me-1"></i>Mulai Kirim
-                    </button>
-                </div>
             </div>
         </div>
     </div>
@@ -805,30 +840,29 @@
     });
 
     // Polling loop that calls server to send next message until done
-    // Polling loop that calls server to send next message until done
-async function sendNextLoop(broadcastId) {
-    if (activeSendLoops.has(broadcastId)) return; // sudah jalan, jangan mulai lagi
-    activeSendLoops.add(broadcastId);
+    async function sendNextLoop(broadcastId) {
+        if (activeSendLoops.has(broadcastId)) return; // sudah jalan, jangan mulai lagi
+        activeSendLoops.add(broadcastId);
 
-    try {
-        const b = broadcasts.find(x => x.id === broadcastId);
-        if (!b) return;
-        const delayMs = (b.delay || 30) * 100; // sped up for dev; change to 1000 for real
+        try {
+            const b = broadcasts.find(x => x.id === broadcastId);
+            if (!b) return;
+            const delayMs = (b.delay || 30) * 100; // sped up for dev; change to 1000 for real
 
-        while (true) {
-            const res = await sendNextAPI(broadcastId);
-            if (res.done) {
+            while (true) {
+                const res = await sendNextAPI(broadcastId);
+                if (res.done) {
+                    await fetchBroadcasts();
+                    showToast(`<b>Selesai!</b> "${res.broadcast.name || ''}".`, 'success');
+                    break;
+                }
+                // kalau broadcast sudah dihentikan/dihapus dari state lokal, stop loop
+                const stillExists = broadcasts.find(x => x.id === broadcastId);
+                if (!stillExists || stillExists.status === 'Berhenti') break;
+
                 await fetchBroadcasts();
-                showToast(`<b>Selesai!</b> "${res.broadcast.name || ''}".`, 'success');
-                break;
+                await new Promise(r => setTimeout(r, delayMs));
             }
-            // kalau broadcast sudah dihentikan/dihapus dari state lokal, stop loop
-            const stillExists = broadcasts.find(x => x.id === broadcastId);
-            if (!stillExists || stillExists.status === 'Berhenti') break;
-
-            await fetchBroadcasts();
-            await new Promise(r => setTimeout(r, delayMs));
-        }
         } catch (err) {
             console.error('sendNextLoop', err);
             showToast('<i class="bi bi-exclamation-triangle-fill me-2"></i>Gagal mengirim pesan.', 'warning');

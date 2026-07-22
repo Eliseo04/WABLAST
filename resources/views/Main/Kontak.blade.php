@@ -41,6 +41,13 @@
 
     /* Sticky Table Header */
     .table-sticky-header th { position: sticky; top: 0; background-color: #f8fafc; z-index: 1; border-bottom: 2px solid #e2e8f0; }
+
+    /* Bulk Action Toolbar */
+    #bulkToolbar {
+        background-color: #f0fdf4;
+        border: 1px solid #bbf7d0 !important;
+        animation: fadeInRow 0.2s ease-out;
+    }
 </style>
 
 <div class="container-fluid py-4">
@@ -70,7 +77,7 @@
 
     <div class="card shadow-sm border-0 rounded-4 overflow-hidden bg-white">
         <div class="card-body p-4">
-            
+
             <div class="row g-3 align-items-center mb-3">
                 <div class="col-md-6 col-lg-4">
                     <div class="input-group shadow-sm rounded-pill overflow-hidden border">
@@ -82,6 +89,22 @@
                     <span class="badge bg-light text-dark border px-3 py-2 rounded-pill shadow-sm">
                         Total: <strong id="totalKontak" class="text-success ms-1">0</strong> Kontak
                     </span>
+                </div>
+            </div>
+
+            {{-- ======= BULK ACTION TOOLBAR (muncul otomatis saat ada kontak dipilih) ======= --}}
+            <div id="bulkToolbar" class="d-none alert d-flex align-items-center justify-content-between rounded-3 py-2 px-3 mb-3">
+                <span class="fw-semibold text-dark small">
+                    <i class="bi bi-check2-square me-1 text-success"></i>
+                    <span id="bulkCount">0</span> kontak dipilih
+                </span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnBatalPilih">
+                        Batal
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger rounded-pill px-3" id="btnHapusTerpilih">
+                        <i class="bi bi-trash-fill me-1"></i>Hapus Terpilih
+                    </button>
                 </div>
             </div>
 
@@ -101,7 +124,7 @@
                         </tbody>
                 </table>
             </div>
-            
+
         </div>
     </div>
 </div>
@@ -145,14 +168,15 @@
     </div>
 </div>
 
+{{-- Modal konfirmasi hapus, dipakai untuk hapus 1 kontak MAUPUN hapus banyak sekaligus --}}
 <div class="modal fade" id="modalHapus" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 shadow-lg rounded-4 text-center p-4">
             <div class="text-danger mb-3">
                 <i class="bi bi-exclamation-circle-fill" style="font-size: 3.5rem;"></i>
             </div>
-            <h5 class="fw-bold mb-2">Hapus Kontak?</h5>
-            <p class="text-muted small mb-4">Kontak yang dihapus tidak dapat dikembalikan. Lanjutkan?</p>
+            <h5 class="fw-bold mb-2" id="hapusTitle">Hapus Kontak?</h5>
+            <p class="text-muted small mb-4" id="hapusDesc">Kontak yang dihapus tidak dapat dikembalikan. Lanjutkan?</p>
             <div class="d-flex justify-content-center gap-2">
                 <button type="button" class="btn btn-light rounded-pill px-4 fw-medium" data-bs-dismiss="modal">Batal</button>
                 <button type="button" class="btn btn-danger rounded-pill px-4 fw-medium" id="confirmDelete">Ya, Hapus</button>
@@ -173,12 +197,19 @@
 <script>
     const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
     let contacts = [];
-    let deleteId = null;
+    let deleteId = null;          // dipakai untuk mode hapus SATU kontak
+    let deleteMode = 'single';    // 'single' atau 'bulk'
+    let selectedIds = new Set();  // menyimpan id kontak yang dicentang
 
     const tbody = document.getElementById('tbodyKontak');
     const totalKontak = document.getElementById('totalKontak');
     const searchInput = document.getElementById('searchKontak');
     const form = document.getElementById('formKontak');
+    const checkAllBox = document.getElementById('checkAll');
+    const bulkToolbar = document.getElementById('bulkToolbar');
+    const bulkCountEl = document.getElementById('bulkCount');
+    const hapusTitleEl = document.getElementById('hapusTitle');
+    const hapusDescEl = document.getElementById('hapusDesc');
 
     const hasBootstrap = typeof bootstrap !== 'undefined';
     const modalKontak = hasBootstrap ? new bootstrap.Modal(document.getElementById('modalKontak')) : null;
@@ -223,13 +254,16 @@
         renderContacts();
     }
 
-    function renderContacts() {
+    function getFilteredContacts() {
         const keyword = searchInput.value.toLowerCase();
-        const filtered = contacts.filter(item =>
+        return contacts.filter(item =>
             item.name.toLowerCase().includes(keyword) ||
             item.phone_number.toLowerCase().includes(keyword)
         );
+    }
 
+    function renderContacts() {
+        const filtered = getFilteredContacts();
         totalKontak.textContent = filtered.length;
 
         if (filtered.length === 0) {
@@ -241,14 +275,24 @@
                         <p class="small mb-0">Coba gunakan kata kunci pencarian yang lain.</p>
                     </div>
                 </td></tr>`;
+            updateBulkToolbar();
             return;
         }
 
+        // Mode seleksi aktif jika ada minimal 1 kontak yang dicentang.
+        // Selama mode ini aktif, tombol Edit & Hapus per-baris disembunyikan
+        // karena tidak relevan untuk edit/hapus massal.
+        const isSelecting = selectedIds.size > 0;
+
         tbody.innerHTML = filtered.map((item, index) => {
             const initials = item.name.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase();
+            const isChecked = selectedIds.has(item.id) ? 'checked' : '';
+
             return `
             <tr class="animate-row border-bottom" style="animation-delay: ${index * 0.03}s;">
-                <td class="text-center"><input class="form-check-input" type="checkbox" value="${item.id}"></td>
+                <td class="text-center">
+                    <input class="form-check-input row-check" type="checkbox" value="${item.id}" ${isChecked}>
+                </td>
                 <td>
                     <div class="d-flex align-items-center gap-3">
                         <div class="avatar-circle">${initials}</div>
@@ -261,13 +305,32 @@
                     </span>
                 </td>
                 <td class="text-end pe-4">
+                    ${isSelecting ? '' : `
                     <button class="btn btn-sm btn-light text-primary rounded-circle shadow-sm me-1" onclick="editContact(${item.id})"><i class="bi bi-pencil-fill"></i></button>
                     <button class="btn btn-sm btn-light text-danger rounded-circle shadow-sm" onclick="askDelete(${item.id})"><i class="bi bi-trash-fill"></i></button>
+                    `}
                 </td>
             </tr>`;
         }).join('');
+
+        updateBulkToolbar();
     }
 
+    // Menampilkan/menyembunyikan toolbar bulk action + sinkronisasi checkbox "Check All"
+    function updateBulkToolbar() {
+        if (selectedIds.size > 0) {
+            bulkToolbar.classList.remove('d-none');
+            bulkCountEl.textContent = selectedIds.size;
+        } else {
+            bulkToolbar.classList.add('d-none');
+        }
+
+        const rowChecks = tbody.querySelectorAll('.row-check');
+        const checkedCount = tbody.querySelectorAll('.row-check:checked').length;
+
+        checkAllBox.checked = rowChecks.length > 0 && checkedCount === rowChecks.length;
+        checkAllBox.indeterminate = checkedCount > 0 && checkedCount < rowChecks.length;
+    }
 
     function attachFallbackDismiss(elementId) {
     if (hasBootstrap) return; // Bootstrap JS sudah handle sendiri, tidak perlu fallback
@@ -299,8 +362,21 @@
         showBootstrapModal(modalKontak, 'modalKontak');
     }
 
+    // Hapus SATU kontak (tombol icon di baris)
     function askDelete(id) {
+        deleteMode = 'single';
         deleteId = id;
+        hapusTitleEl.textContent = 'Hapus Kontak?';
+        hapusDescEl.textContent = 'Kontak yang dihapus tidak dapat dikembalikan. Lanjutkan?';
+        showBootstrapModal(modalHapus, 'modalHapus');
+    }
+
+    // Hapus BANYAK kontak sekaligus (tombol "Hapus Terpilih")
+    function askBulkDelete() {
+        if (selectedIds.size === 0) return;
+        deleteMode = 'bulk';
+        hapusTitleEl.textContent = 'Hapus Kontak Terpilih?';
+        hapusDescEl.textContent = `${selectedIds.size} kontak yang dipilih akan dihapus permanen. Lanjutkan?`;
         showBootstrapModal(modalHapus, 'modalHapus');
     }
 
@@ -335,8 +411,34 @@
         fetchContacts();
     });
 
-    // Hapus -> kirim DELETE ke server
+    // Konfirmasi hapus -> menangani mode SINGLE maupun BULK
     document.getElementById('confirmDelete').addEventListener('click', async function () {
+        if (deleteMode === 'bulk') {
+            if (selectedIds.size === 0) return;
+            const ids = Array.from(selectedIds);
+
+            const res = await fetch("{{ route('kontak.bulk-destroy') ?? url('Kontak/bulk-destroy') }}", {
+                method: 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ ids }),
+            });
+
+            if (!res.ok) {
+                showToast('Gagal menghapus kontak terpilih.', 'danger');
+                return;
+            }
+
+            hideBootstrapModal(modalHapus, 'modalHapus');
+            showToast(`${ids.length} kontak berhasil dihapus.`, 'danger');
+            selectedIds.clear();
+            fetchContacts();
+            return;
+        }
+
+        // Mode single (hapus 1 kontak)
         if (deleteId === null) return;
         const itemToDelete = contacts.find(c => c.id === deleteId);
 
@@ -351,10 +453,38 @@
         fetchContacts();
     });
 
+    // Klik "Hapus Terpilih" di toolbar
+    document.getElementById('btnHapusTerpilih').addEventListener('click', askBulkDelete);
+
+    // Klik "Batal" di toolbar -> keluar dari mode seleksi
+    document.getElementById('btnBatalPilih').addEventListener('click', function () {
+        selectedIds.clear();
+        renderContacts();
+    });
+
     searchInput.addEventListener('input', renderContacts);
 
-    document.getElementById('checkAll').addEventListener('change', function (e) {
-        tbody.querySelectorAll('.form-check-input').forEach(cb => cb.checked = e.target.checked);
+    // Centang/uncentang SATU checkbox baris (delegasi karena tbody di-render ulang)
+    tbody.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('row-check')) return;
+        const id = parseInt(e.target.value, 10);
+        if (e.target.checked) {
+            selectedIds.add(id);
+        } else {
+            selectedIds.delete(id);
+        }
+        renderContacts();
+    });
+
+    // Centang/uncentang SEMUA (hanya untuk kontak yang sedang tampil/terfilter)
+    checkAllBox.addEventListener('change', function (e) {
+        const filteredIds = getFilteredContacts().map(c => c.id);
+        if (e.target.checked) {
+            filteredIds.forEach(id => selectedIds.add(id));
+        } else {
+            filteredIds.forEach(id => selectedIds.delete(id));
+        }
+        renderContacts();
     });
 
     // Ambil data pertama kali halaman dibuka
